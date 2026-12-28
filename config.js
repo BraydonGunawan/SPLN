@@ -1,8 +1,9 @@
-// EDIT ME. Anything left empty stays hidden on the site. Photos: 1) Put photos in /assets with these filenames. 2) Set src to "assets/<file>".
-const CONTACT_EMAIL = ""; // team or coach email
-const STORY = ""; // two sentences: where you are from and the moment this problem became yours
+// EDIT ME. Anything left empty stays hidden on the site.
+// STORY: two sentences in your own words, for example where you are from and when this problem became yours.
+const STORY = "";
+// PHOTOS: put a photo in the assets folder, then set src to "assets/<file name>".
 const MEDIA = [
- {id:"team",      file:"team.jpg",      ratio:"4/3", src:"", alt:"Our team"},
- {id:"roots",     file:"roots.jpg",     ratio:"4/3", src:"", alt:"The place or fields where our idea started"},
- {id:"prototype", file:"prototype.jpg", ratio:"4/3", src:"", alt:"Our prototype or first test"}
+  { src: "", alt: "Our team" },
+  { src: "", alt: "The place where our idea started" },
+  { src: "", alt: "Our prototype or first test" }
 ];

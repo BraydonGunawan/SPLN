@@ -1,35 +1,241 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<meta name="description" content="A concept for a dry spray-tank granule designed to make some crop nitrogen from air, in daylight."><meta name="theme-color" content="#fcfdfb">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 1h7a7 7 0 1 1-7 7z' fill='%231f5c3a'/%3E%3C/svg%3E">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Sunlight-Powered Leaf Nitrogen</title>
-<link href="https://api.fontshare.com/v2/css?f[]=clash-display@600&f[]=satoshi@400,700&display=swap" rel="stylesheet"><link href="styles.css" rel="stylesheet"></head><body>
-<a class="skip" href="#main">Skip to content</a>
-<nav aria-label="Main"><a href="#top"><b><span aria-hidden="true" class="mark"></span>Leaf Nitrogen</b></a><div><a href="#inside">Inside</a><a href="#scale">Scale</a><a href="#evidence">Evidence</a><a class="pill" href="#contact">Inquire</a></div></nav>
-<main id="main">
-<header id="top" class="hero"><div><h1>Daylight, put to work on the leaf.</h1><p>A dry granule concept that goes into the spray tank you already fill, designed to make some crop nitrogen from air.</p><a class="pill" href="#contact" data-tab="pilot">Ask about a pilot</a> <a class="link" href="#inside">See how it works</a></div>
-<svg id="sun" viewBox="-100 -100 200 200" role="img" aria-label="A granule lit from the direction of your cursor"><defs><radialGradient id="g" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9d3c4"/></radialGradient></defs><g id="orbit"><circle cy="-88" r="7" fill="#f2b705"/></g><circle r="62" fill="url(#g)" id="ball"/><path d="M-22 18C-20-20 12-30 28-28 28 4 8 26-22 18ZM-28 26 10-10" fill="none" stroke="#1f5c3a" stroke-width="2.5"/></svg></header>
+<meta name="description" content="A concept for a dry granule that goes in the spray tank and is designed to make nitrogen on the leaf, in daylight.">
+<meta name="theme-color" content="#0e2018">
+<link rel="icon" href="images/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#why">Skip the 3D model</a>
 
-<section><h2>Much of crop nitrogen is lost.</h2><p>About 60% of nitrogen added to cropland never reaches the harvested crop. Growers pay for it, and water and air absorb it.</p>
-<ol class="steps"><li><b>Pour</b>Add dry granules to water.</li><li><b>Agitate</b>Add herbicide as usual.</li><li><b>Spray</b>No new equipment or extra pass planned.</li></ol></section>
+<header class="bar" data-tone="dark">
+  <a class="brand" href="#top" aria-label="Leaf Nitrogen, back to top">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2a14 14 0 1 0 14 14H16z" fill="currentColor"/><path d="M19 13V3.2A13.200 13.200 0 0 1 28.800 13z" fill="#f4c63d"/></svg>
+    <span>Leaf Nitrogen</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="#model" data-step="1">How it works</a>
+    <a href="#impact">Impact</a>
+    <a href="#story">Our story</a>
+  </nav>
+</header>
 
-<section id="inside" class="zoom"><div class="pin"><svg id="dia" viewBox="-200 -200 400 400" role="img" aria-label="Cross-section of the granule"><g id="cam">
-<circle r="140" fill="#eef1ea"/><g id="p3" fill="#8aa58f"></g><circle id="p1" r="62" fill="#fbe7a1"/><g id="p2" fill="#1f5c3a"></g><g id="p0" fill="#fff" stroke="#f2b705" stroke-width="2"></g></g></svg>
-<div class="call" aria-live="polite"><small id="step">1 of 5</small><h2 id="ct">The granule</h2><p id="cp">One dry product, meant to feed the leaf right away and keep making nitrate in daylight.</p><small>Schematic, not to scale.</small></div></div></section>
+<main id="top">
 
-<section id="scale"><h2>If the 25% target holds</h2><p>Our design goal is to replace 25% of applied nitrogen. It is untested. Choose an area to see what that goal would mean.</p>
-<div class="tabs" role="group" aria-label="Area"><button data-ha="1">1 hectare</button><button data-ha="1000">1,000 ha</button><button data-ha="1000000">1 million ha</button></div>
-<div class="stats" aria-live="polite"><p><b id="n"></b>synthetic nitrogen displaced</p><p><b id="d"></b>gross fertilizer value, before product cost</p><p><b id="c"></b>CO₂e avoided, approximate</p></div>
-<p>Market context: nitrogen fertilizer was about $67 billion in 2025 (Grand View Research). A 25% share of the field-crop portion is roughly $9–10 billion. That is market size, not a sales forecast.</p><small>Assumes 160 kg N/ha, $1.68 per kg N (US retail liquid nitrogen, UAN32, DTN, Nov 2026) and about 10 kg CO₂e per kg N.</small></section>
+<!-- The pinned 3D model. main.js moves it as you scroll. -->
+<section id="model" class="track" aria-label="How the granule works">
+  <div class="stage">
+    <div class="hero">
+      <h1>Sunlight-powered <span>leaf nitrogen</span></h1>
+    </div>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="veil" aria-hidden="true"></div>
+    <div class="hero-foot">
+      <p>A dry granule for the spray tank, designed to feed crops by turning air pollution into plant food.</p>
+      <button class="btn" type="button" data-step="1">See how it works</button>
+    </div>
 
-<section id="evidence"><h2>What we know, and what we must prove</h2><p>We did not invent this chemistry. Our idea is a dry way to deliver it.</p>
-<details open><summary>Established by published research</summary><p>Titanium dioxide can turn nitrogen oxides into nitrate in daylight. Leaves can absorb nitrogen sprayed on them. These studies are not tests of our granule.</p></details>
-<details><summary>Still to test</summary><p>Mixing and screen pass-through, re-suspension, light activity after coating, leaf safety, and how much nitrogen is actually made in a field.</p></details>
-<details><summary>Limits and safety</summary><p>It cannot replace pre-plant nitrogen. Leaf burn limits the dose. IARC classes inhaled titanium dioxide as possibly carcinogenic, so dust handling and food-crop residue need review.</p></details>
-<ol class="steps"><li><b>Proof of concept</b>Coating, mixing and activity tests, plus a regulatory review.</li><li><b>Pilot</b>A contract-made batch, supply agreements and first registration.</li><li><b>Roll-out</b>Sales through farm retailers and cooperatives.</li></ol></section>
+    <img class="flat-only" src="images/diagram.webp" width="1600" height="900" alt="Diagram: the sun shines on a crop leaf. Granules drop into a spray tank, and nozzles spray the mix onto the leaf.">
 
-<section id="roots"><h2>What drives us</h2><p id="story" hidden></p><ol class="steps"><li><b>Mission</b>Make cleaner crop nutrition as easy as filling a spray tank.</li><li><b>Vision</b>Farms that lose less nitrogen to water and air.</li><li><b>Values</b>Test before we claim. Fit the grower’s routine. Credit the science.</li></ol><div id="media" class="grid"></div></section>
+    <article class="step wide" data-at="1">
+      <h2>From a dry bag to the leaf</h2>
+      <p>The granule rides in the spray tank farmers already fill. On the leaf, daylight takes over.</p>
+    </article>
+    <article class="step" data-at="2">
+      <h2>The sun</h2>
+      <p>Daylight is the power source. It switches on a photocatalyst, a mineral that drives a reaction when light hits it.</p>
+      <p>Common versions need ultraviolet light. Ours is meant to use a type that also works in visible daylight.</p>
+    </article>
+    <article class="step" data-at="3">
+      <h2>The granule</h2>
+      <p>A white core of ammonium sulfate, a green layer of manganese, molybdenum and zinc, and a yellow coat of titanium dioxide.</p>
+      <p>It is meant to replace a bag many growers already buy: ammonium sulfate, which stops hard water from weakening herbicide.</p>
+    </article>
+    <article class="step" data-at="4">
+      <h2>The spray tank</h2>
+      <p>Pour the granules into the water, stir, then add herbicide as usual. The core dissolves and the mineral grains spread through the tank.</p>
+      <p>No new equipment. No extra trip across the field.</p>
+    </article>
+    <article class="step" data-at="5">
+      <h2>The leaf</h2>
+      <p>The grains land on the leaf and stay there. In daylight they turn nitrogen oxides, a common air pollutant, into nitrate.</p>
+      <p>Nitrate is a form of nitrogen that plants can use.</p>
+    </article>
+    <article class="step" data-at="6">
+      <h2>The dew</h2>
+      <p>Dew dissolves the nitrate and the leaf absorbs it. Molybdenum from the granule helps the plant put it to use.</p>
+      <p>This chemistry is published science. Our granule still has to be tested.</p>
+    </article>
 
-<section id="contact"><h2>Talk to us</h2><div class="tabs" role="group" aria-label="Inquiry type"><button data-t="contact">Contact</button><button data-t="specs">Specs and deck</button><button data-t="pilot">Pilot or purchase</button></div>
-<form id="f"><p id="hint"></p><label>Name<input name="name" autocomplete="name" required></label><label>Email<input type="email" name="email" autocomplete="email" required></label><label>Message<textarea name="msg" rows="4" required></textarea></label><button class="pill">Open email draft</button><p id="status" role="status"></p></form></section>
-</main><footer>Concept stage. Not yet for sale. Zhang et al., Nature (2015) for the nitrogen loss figure.</footer>
-<script src="config.js"></script><script src="app.js"></script></body></html>
+    <div class="tags" aria-hidden="true">
+      <button tabindex="-1" type="button" class="tag" data-mark="sun" data-on="1" data-step="2" data-side="left" data-pside="below">Sun</button>
+      <button tabindex="-1" type="button" class="tag" data-mark="granule" data-on="1" data-step="3">Granule</button>
+      <button tabindex="-1" type="button" class="tag" data-mark="tank" data-on="1" data-step="4" data-side="right" data-pside="left">Spray tank</button>
+      <button tabindex="-1" type="button" class="tag" data-mark="leaf" data-on="1" data-step="5" data-side="below" data-pside="above">Leaf</button>
+      <span class="tag" data-mark="coat" data-on="3" data-pside="below"><b>Photocatalyst</b>Reacts in daylight</span>
+      <span class="tag" data-mark="micro" data-on="3" data-pside="below"><b>Micronutrients</b>Manganese, molybdenum, zinc</span>
+      <span class="tag" data-mark="core" data-on="3"><b>Ammonium sulfate</b>Conditions the water, feeds the leaf</span>
+      <span class="tag" data-mark="nox" data-on="5"><b>Nitrogen oxides</b>From traffic, soil and industry</span>
+      <span class="tag" data-mark="grain" data-on="5" data-side="below"><b>Photocatalyst grain</b></span>
+      <span class="tag" data-mark="drop" data-on="6"><b>Dew drop</b>Nitrate dissolves here</span>
+      <span class="tag" data-mark="vein" data-on="6" data-side="below"><b>Leaf surface</b>Takes the nitrate in</span>
+    </div>
+
+    <nav class="steps" aria-label="Parts of the model">
+      <button type="button" data-step="1">Overview</button><button type="button" data-step="2">Sun</button><button type="button" data-step="3">Granule</button><button type="button" data-step="4">Tank</button><button type="button" data-step="5">Leaf</button><button type="button" data-step="6">Dew</button>
+    </nav>
+    <p class="note">Illustration, not to scale</p>
+  </div>
+</section>
+
+<section id="why" class="loss">
+  <div class="loss-text">
+    <h2>Most nitrogen never reaches the crop</h2>
+    <p>Of every 100 kg added to cropland, about 60 kg never reaches the harvest. Much of it pollutes water and air instead.</p>
+    <p>Part of it becomes nitrous oxide, a greenhouse gas 273 times more potent than carbon dioxide.</p>
+  </div>
+  <figure class="dots">
+    <svg id="dots" viewBox="0 0 560 560" role="img" aria-label="One hundred dots, one for each kilogram of nitrogen. Forty stay in the field and sixty drift away."></svg>
+    <figcaption><span class="k-stay">40 kg reaches the harvest</span><span class="k-lost">60 kg does not</span></figcaption>
+  </figure>
+</section>
+
+<section id="impact" class="field-track" data-tone="dark">
+  <div class="field">
+    <div class="field-text">
+      <h2>What our target adds up to</h2>
+      <p>We want growers to need 25% less synthetic nitrogen. That is a goal we have not tested yet. If it holds, one season looks like this.</p>
+      <dl>
+        <div><dt>nitrogen not applied</dt><dd id="n">40,000 t</dd></div>
+        <div><dt>CO<sub>2</sub>e avoided</dt><dd id="c">400,000 t</dd></div>
+        <div><dt>fertilizer cost saved</dt><dd id="d">$67 million</dd></div>
+      </dl>
+    </div>
+    <figure>
+      <p class="area"><span id="area">1 million</span> <span id="unit">hectares</span></p>
+      <canvas id="field" role="img" aria-label="A field that grows from one hectare to one million hectares as you scroll"></canvas>
+      <figcaption>The yellow square marks the first hectare. Based on 160 kg of nitrogen per hectare at $1.68 per kg (US retail, November 2026) and about 10 kg CO<sub>2</sub>e per kg. Savings are before the cost of our product.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="trends">
+  <h2>Fertilizer is a big bill, and prices keep moving</h2>
+  <div class="pair">
+    <figure class="chart">
+      <figcaption>Fertilizer as a share of operating costs since 2020</figcaption>
+      <div class="ranges" role="img" aria-label="Corn, 33 to 44 percent. Wheat, 34 to 45 percent.">
+        <div class="range"><span>Corn</span><i style="--a:33;--b:44"></i><em>33–44%</em></div>
+        <div class="range"><span>Wheat</span><i style="--a:34;--b:45"></i><em>34–45%</em></div>
+        <div class="scale"><span>0%</span><span>50%</span></div>
+      </div>
+      <small>USDA Economic Research Service, 2025</small>
+    </figure>
+    <figure class="chart">
+      <figcaption>Price rise the World Bank projected for 2026</figcaption>
+      <div class="rises" role="img" aria-label="Urea, up 60 percent. All fertilizer, up 31 percent.">
+        <div class="rise" style="--v:60"><em>+60%</em><i></i><span>Urea</span></div>
+        <div class="rise" style="--v:31"><em>+31%</em><i></i><span>All fertilizer</span></div>
+      </div>
+      <small>Commodity Markets Outlook, April 2026</small>
+    </figure>
+  </div>
+  <figure class="chart market">
+    <figcaption>World nitrogen fertilizer market, billions of US dollars</figcaption>
+    <div id="market" role="img" tabindex="0" aria-label="Line chart. The market grows from 67 billion dollars in 2025 to a forecast 114 billion in 2033."></div>
+    <small>Forecast by Grand View Research, 2026. The years in between follow its 6.8% yearly growth rate. This is the size of the whole market, not our sales.</small>
+  </figure>
+</section>
+
+<section class="dry" data-tone="dark">
+  <img src="images/granules.webp" width="2000" height="1250" alt="Close view of a pile of pale yellow granules. One is cut open to show a green layer and a white core." loading="lazy">
+  <div>
+    <h2>One dry bag, two jobs</h2>
+    <p>Similar leaf products we found online are sold as liquids. Ours would ship dry, stack in a container, and also do the work of the water conditioner farmers add today.</p>
+  </div>
+</section>
+
+<section id="evidence" class="proof">
+  <h2>What is known, and what we have to prove</h2>
+  <div class="split">
+    <div>
+      <h3>Shown in published research</h3>
+      <ul>
+        <li>Titanium dioxide turns nitrogen oxides into nitrate when light hits it.</li>
+        <li>Adding other elements lets it work in visible daylight.</li>
+        <li>Leaves absorb nutrients through their surface.</li>
+        <li>Plants need molybdenum to use nitrate.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Our next bench tests</h3>
+      <ul>
+        <li>Does the granule dissolve fast enough and pass through sprayer screens?</li>
+        <li>Do the grains spread evenly again in the water?</li>
+        <li>Does the coating still react to light after it is made?</li>
+        <li>How much photocatalyst does each hectare need?</li>
+      </ul>
+    </div>
+  </div>
+  <p class="limits">There are limits we already know. The granule can’t replace the nitrogen applied before planting, because it needs leaves and daylight. Ammonium sulfate can burn leaves at high rates, so the dose has a ceiling. Mineral grains on food crops will also need a regulatory review.</p>
+</section>
+
+<section id="story" class="story">
+  <p class="say">Farmers already pour a dry bag into the sprayer before they add herbicide. We think that bag can carry more.</p>
+  <p id="team-story" hidden></p>
+  <dl>
+    <div><dt>Mission</dt><dd>Make cleaner crop nutrition as easy as filling a spray tank.</dd></div>
+    <div><dt>Vision</dt><dd>Farms that lose less nitrogen to water and air.</dd></div>
+    <div><dt>Values</dt><dd>Test before we claim. Fit the farmer’s routine. Credit the science we build on.</dd></div>
+  </dl>
+  <div id="media" class="media"></div>
+</section>
+
+<section class="plan">
+  <h2>Where we are, and what comes next</h2>
+  <ol>
+    <li class="now"><h3>Concept</h3><p>We reviewed the research, searched the market for a dry version, and designed the granule and its mixing steps.</p><span>We are here</span></li>
+    <li><h3>Proof of concept</h3><p>Coating, mixing and light tests in a lab, and a regulatory review.</p></li>
+    <li><h3>Pilot</h3><p>A trial batch from a contract manufacturer, tried on strips of real fields with growers.</p></li>
+    <li><h3>Roll-out</h3><p>Sold through the farm retailers and cooperatives growers already use.</p></li>
+  </ol>
+</section>
+
+</main>
+
+<footer data-tone="dark">
+  <p class="end">Leaf Nitrogen is a concept for the Conrad Challenge. It is not for sale yet.</p>
+  <button class="btn" type="button" data-step="0">Back to the model</button>
+  <div class="sources">
+    <h2>Sources</h2>
+    <ul>
+      <li>Nitrogen loss: <a href="https://doi.org/10.1038/nature15743">Zhang et al., Nature, 2015</a></li>
+      <li>Nitrous oxide: <a href="https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/">IPCC Sixth Assessment Report, 2021</a></li>
+      <li>Daylight photocatalysts: <a href="https://doi.org/10.1126/science.1061051">Asahi et al., Science, 2001</a></li>
+      <li>Nitrogen oxides to nitrate: <a href="https://doi.org/10.3390/catal11060675">Russell et al., Catalysts, 2021</a></li>
+      <li>Leaf uptake: <a href="https://www.fertilizer.org/wp-content/uploads/2023/01/2013_foliar_fertilization_HR.pdf">Fernández et al., IFA, 2013</a></li>
+      <li>Ammonium sulfate in sprays: <a href="https://store.astm.org/stp48804s.html">ASTM STP48804S</a></li>
+      <li>Leaf burn: <a href="https://cropwatch.unl.edu/ams-what-it-doing-my-tank/">Nebraska CropWatch</a></li>
+      <li>Molybdenum: <a href="https://doi.org/10.1093/jxb/erf038">Mendel and Hänsch, 2002</a></li>
+      <li>Climate cost of nitrogen: <a href="https://doi.org/10.1038/s41598-022-18773-w">Menegat et al., 2022</a></li>
+      <li>Farm cost shares: <a href="https://ers.usda.gov/data-products/charts-of-note/111221">USDA ERS, 2025</a></li>
+      <li>Price outlook: <a href="https://blogs.worldbank.org/en/developmenttalk/the-commodity-markets-outlook-in-eight-charts3">World Bank, 2026</a></li>
+      <li>Nitrogen price: <a href="https://www.dtnpf.com/agriculture/web/ag/crops/article/2026/11/18/5-8-major-fertilizer-prices-edge">DTN, November 2026</a></li>
+      <li>Market size: <a href="https://www.marketresearch.com/Grand-View-Research-v4060/Nitrogenous-Fertilizer-44620146/">Grand View Research, 2026</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="scene.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
