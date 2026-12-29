@@ -227,6 +227,26 @@ function buildLeaf() {
   return { mesh, u };
 }
 
+// Ball-and-stick molecules: blue nitrogen in the middle, red oxygens around it
+const moleculeGeometry = arms => {
+  const pos = [], nor = [], col = [], add = (geo, color, m) => {
+    const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(m), c = new T.Color(color), n = g.attributes.position.count;
+    for (let i = 0; i < n * 3; i++) { pos.push(g.attributes.position.array[i]); nor.push(g.attributes.normal.array[i]); }
+    for (let i = 0; i < n; i++) col.push(c.r, c.g, c.b);
+  };
+  const h = new T.Object3D(), put = (x, y, rz) => { h.position.set(x, y, 0); h.rotation.set(0, 0, rz); h.updateMatrix(); return h.matrix; };
+  add(new T.IcosahedronGeometry(0.44, 3), '#2f56c4', put(0, 0, 0));
+  for (const a of arms) {
+    const x = Math.cos(a), y = Math.sin(a);
+    add(new T.CylinderGeometry(0.13, 0.13, 0.9, 10), '#e9ecec', put(x * 0.45, y * 0.45, a - Math.PI / 2));
+    add(new T.IcosahedronGeometry(0.36, 3), '#d23a2c', put(x * 0.88, y * 0.88, 0));
+  }
+  const g = new T.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([k, v]) => g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), 3)));
+  return g;
+};
+
+const NO2 = [0.41, Math.PI - 0.41], NO3 = [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6];
+
 /* ---------- The granule ---------- */
 function buildGranule(small) {
   const root = new T.Group(), outer = new T.Group(), mid = new T.Group(), core = new T.Group();
@@ -460,30 +480,12 @@ function create(canvas, opts) {
   const L = {}; // where things stand; set by layout()
   let portrait = null;
   const o = new T.Object3D();
-  // Ball-and-stick molecules: blue nitrogen in the middle, red oxygens around it
-  const moleculeGeometry = arms => {
-    const pos = [], nor = [], col = [], add = (geo, color, m) => {
-      const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(m), c = new T.Color(color), n = g.attributes.position.count;
-      for (let i = 0; i < n * 3; i++) { pos.push(g.attributes.position.array[i]); nor.push(g.attributes.normal.array[i]); }
-      for (let i = 0; i < n; i++) col.push(c.r, c.g, c.b);
-    };
-    const h = new T.Object3D(), put = (x, y, rz) => { h.position.set(x, y, 0); h.rotation.set(0, 0, rz); h.updateMatrix(); return h.matrix; };
-    add(new T.IcosahedronGeometry(0.44, 3), '#2f56c4', put(0, 0, 0));
-    for (const a of arms) {
-      const x = Math.cos(a), y = Math.sin(a);
-      add(new T.CylinderGeometry(0.13, 0.13, 0.9, 10), '#e9ecec', put(x * 0.45, y * 0.45, a - Math.PI / 2));
-      add(new T.IcosahedronGeometry(0.36, 3), '#d23a2c', put(x * 0.88, y * 0.88, 0));
-    }
-    const g = new T.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([k, v]) => g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), 3)));
-    return g;
-  };
   const molecules = (n, arms, parent) => {
     const m = new T.InstancedMesh(moleculeGeometry(arms), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }), n);
     m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; (parent || scene).add(m);
     m.put = (i, x, y, z, s) => { const t = view.time; o.position.set(x, y, z); o.scale.setScalar(Math.max(s, 1e-5)); o.rotation.set(i + t * (0.5 + (i % 5) * 0.16), i * 1.7 + t * (0.4 + (i % 7) * 0.12), i * 0.6 + t * 0.3); o.updateMatrix(); m.setMatrixAt(i, o.matrix); };
     return m;
   };
-  const NO2 = [0.41, Math.PI - 0.41], NO3 = [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6];
   const pool = (n, color, detail, rough, lumpy, parent) => {
     const m = new T.InstancedMesh(lumpy ? grainGeometry(detail) : new T.IcosahedronGeometry(1, detail), new T.MeshStandardMaterial({ color, roughness: rough }), n);
     m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; (parent || scene).add(m);
@@ -688,5 +690,5 @@ function create(canvas, opts) {
   return { view, frame, resize, where, renderer, scene, camera };
 }
 
-window.LeafScene = { create, buildGranule, studio };
+window.LeafScene = { create, buildGranule, studio, kit: { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, grains, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } };
 })();
