@@ -327,3 +327,9 @@ footer .btn + .swap { display: block; margin-top: 14px; }
   .lite .half.known { background: var(--sky) url(images/light/known.webp) 0 100% / 100% auto no-repeat; } .lite .half.open { background: var(--night) url(images/light/prove.webp) 0 100% / 100% auto no-repeat; }
 }
 @media (min-width: 600px) and (max-width: 800px), (min-width: 600px) and (max-aspect-ratio: 85/100) { .lite .half { aspect-ratio: 412/560; } .lite .known p { max-width: 20em; } }
+
+/* While files are still arriving, the first screen is the dark opening with its title, and the model fades in once it is ready */
+.live #scene { opacity: 0; transition: opacity 500ms var(--ease-out); } .live.drawn #scene { opacity: 1; }
+.lite .flat-only { display: none; }
+.lite:not(.laid) .stage { height: 100vh; height: 100svh; min-height: 520px; padding: 0; overflow: hidden; background: var(--night); }
+.lite:not(.laid) .step, .lite:not(.laid) .call, .lite:not(.laid) .tags { display: none; }
