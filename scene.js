@@ -646,8 +646,8 @@ function create(canvas, opts) {
     let ft = Math.abs(B.d - A.d) < 0.01 ? f : clamp((d - A.d) / (B.d - A.d));
     if (i >= 2) { ft = f; d += Math.sin(f * Math.PI) * (i === LAST - 1 ? 5 : 0.55 * Math.min(A.d, B.d)); } // pull back a little between parts
     tgt.copy(A.t).lerp(B.t, ft); eye.copy(A.dir).lerp(B.dir, f).normalize();
-    const sway = mix(0.05, 0.09, dawn);
-    eye.applyAxisAngle(V(0, 1, 0), lx * sway * dawn); eye.y += ly * sway * 0.5 * dawn;
+    const sway = mix(0.05, 0.17, dawn);
+    eye.applyAxisAngle(V(0, 1, 0), lx * sway * dawn); eye.y += ly * sway * 0.4 * dawn;
     camera.position.copy(tgt).addScaledVector(eye, d); camera.lookAt(tgt);
     camera.aspect = W / H; camera.near = d * 0.06; camera.far = d + 60;
     camera.setViewOffset(W, H, -mix(A.sx, B.sx, f) * W, -mix(A.sy, B.sy, f) * H, W, H);

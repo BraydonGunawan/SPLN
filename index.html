@@ -14,20 +14,22 @@
 <a class="skip" href="#why">Skip the 3D model</a>
 
 <header class="bar" data-tone="dark">
-  <a class="brand" href="#top" aria-label="Leaf Nitrogen, back to top">
+  <a class="brand" href="#top" data-home aria-label="Leaf Nitrogen, back to top">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2a14 14 0 1 0 14 14H16z" fill="currentColor"/><path d="M19 13V3.2A13.200 13.200 0 0 1 28.800 13z" fill="#f4c63d"/></svg>
     <span>Leaf Nitrogen</span>
   </a>
   <nav aria-label="Main">
-    <a href="#model" data-step="1">How it works</a>
-    <a href="#impact">Impact</a>
-    <a href="#story">Our story</a>
+    <a class="wide" href="#top" data-home data-zone="home">Home</a>
+    <a href="#model" data-step="1" data-zone="model">How it works</a>
+    <a href="#impact" data-zone="impact">Impact</a>
+    <a class="wide push" href="#evidence" data-zone="evidence">Evidence</a>
+    <a class="cta" href="#story">Our story</a>
   </nav>
 </header>
 
 <main id="top">
 
-<!-- The 3D model. Each scroll moves it one full step (main.js). -->
+<!-- The 3D model. It stays on screen while you scroll through its parts (main.js). -->
 <section id="model" class="track" aria-label="How the granule works">
   <div class="stage">
     <div class="hero">
@@ -140,7 +142,7 @@
   </div>
 </section>
 
-<section class="trends">
+<section class="trends" data-group="impact">
   <h2>Fertilizer is a big bill, and prices keep moving</h2>
   <div class="pair">
     <figure class="chart">
@@ -168,7 +170,7 @@
   </figure>
 </section>
 
-<section class="dry" data-tone="dark">
+<section class="dry" data-group="dry" data-tone="dark">
   <img src="images/granules.webp" width="2000" height="1250" alt="Close view of a pile of pale yellow granules. One is cut open to show a green layer and a white core." loading="lazy">
   <div>
     <h2>One dry bag, two jobs</h2>
@@ -201,7 +203,7 @@
   <p class="limits">There are limits we already know. The granule can’t replace the nitrogen applied before planting, because it needs leaves and daylight. Ammonium sulfate can burn leaves at high rates, so the dose has a ceiling. Mineral grains on food crops will also need a regulatory review.</p>
 </section>
 
-<section id="story" class="story">
+<section id="story" class="story" data-group="story">
   <p class="say">Farmers already pour a dry bag into the sprayer before they add herbicide. We think that bag can carry more.</p>
   <p id="team-story" hidden></p>
   <dl>
@@ -212,7 +214,7 @@
   <div id="media" class="media"></div>
 </section>
 
-<section class="plan">
+<section class="plan" data-group="story">
   <h2>Where we are, and what comes next</h2>
   <ol>
     <li class="now"><h3>Concept</h3><p>We reviewed the research, searched the market for a dry version, and designed the granule and its mixing steps.</p><span>We are here</span></li>
