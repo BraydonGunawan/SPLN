@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = !!(window.Eco && Eco.lite) || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, f) => a + (b - a) * f;
 const smooth = (a, b, v) => { const f = clamp((v - a) / (b - a)); return f * f * (3 - 2 * f); };
 const TAU = Math.PI * 2;
@@ -17,7 +17,7 @@ function live(cv, setup, draw, still = 5) {
     W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return;
     const r = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(W * r); cv.height = Math.round(H * r); ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
     setup(W, H, r);
-    if (calm) for (let i = 0; i < still * 30; i++) { t += 1 / 30; if (i > still * 30 - 2) once(1 / 30); else draw(ctx, W, H, t, 1 / 30, p); } else once(0);
+    if (calm) { t = still; once(1); } else once(0); // without motion: one drawing of the finished picture
   };
   const tick = now => { ask = 0; if (!seen) return; const dt = last ? Math.min(0.04, (now - last) / 1000) : 0; last = now; if (W && !document.hidden) { t += dt; once(dt); } ask = requestAnimationFrame(tick); };
   if (!calm) {
@@ -53,16 +53,18 @@ $$('.coins canvas').forEach((cv, which) => {
       if (i >= a && i < b) f *= 0.5 + 0.5 * Math.cos(smooth(3.4, 9, q) * TAU * 3 + (i - a) * 0.24) ; // the part that changes from year to year keeps flipping
       if (p.on && Math.hypot(p.x - x, p.y - y) < d * 1.1 && spin[i] < 1) spin[i] = 9;
       extra[i] += spin[i] * dt; spin[i] *= Math.exp(-dt * 1.6); if (spin[i] < 1.2) { spin[i] = 0; extra[i] += (Math.round(extra[i] / TAU) * TAU - extra[i]) * Math.min(1, dt * 9); }
+      if (calm) { c.globalAlpha = i >= a && i < b ? 0.45 : 1; f = +(i < b); }
       const turn = Math.cos(f * Math.PI + extra[i]), up = Math.sin(clamp(f) * Math.PI) * d * 0.22, w = Math.max(0.06, Math.abs(turn));
       c.drawImage(turn < 0 ? gold : pale, x - (r + 1) * w, y - r - 1 - up, (r * 2 + 2) * w, r * 2 + 5);
     }
+    c.globalAlpha = 1;
   });
 });
 
 /* ---------- Price rises: one granule for every percent ---------- */
 {
   const cv = $('#pour'), goal = [60, 31], skin = [S.leaf, S.sprout], names = ['Urea', 'All fertilizer']; let tubes = [], d = 0, floor = 0, clock = 0;
-  const start = () => { clock = 0; tubes.forEach((q, k) => { q.balls = Array.from({ length: goal[k] }, (_, i) => { const row = i / 5 | 0; return { i, tx: q.x + d * (0.62 + i % 5 + (row % 2 ? 0.26 : 0)), ty: floor - d * (0.5 + row * 0.9), x: q.x + q.w / 2 + (rnd() - 0.5) * d * 2, y: -d, vx: 0, vy: 0, down: false }; }); }); };
+  const start = () => { clock = calm ? 5 : 0; tubes.forEach((q, k) => { q.balls = Array.from({ length: goal[k] }, (_, i) => { const row = i / 5 | 0; return { i, tx: q.x + d * (0.62 + i % 5 + (row % 2 ? 0.26 : 0)), ty: floor - d * (0.5 + row * 0.9), x: q.x + q.w / 2 + (rnd() - 0.5) * d * 2, y: -d, vx: 0, vy: 0, down: false }; }); if (calm) q.balls.forEach(b => { b.x = b.tx; b.y = b.ty; }); }); };
   live(cv, (W, H) => {
     floor = H - 40; d = Math.min((floor - 64) / 11.4, W / 13.5); const w = d * 5.5, gap = Math.min(W - w * 2, d * 3);
     tubes = [0, 1].map(k => ({ x: k * (w + gap), w, balls: [] })); start();

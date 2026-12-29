@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lite = !!(window.Eco && Eco.lite), calm = lite || matchMedia('(prefers-reduced-motion: reduce)').matches; // the light version keeps still
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const root = document.documentElement;
 const hasGsap = !!window.gsap;
@@ -22,7 +22,8 @@ const upright = () => innerWidth <= 800 || innerWidth / innerHeight < 0.85;
 let model = null;
 try {
   if (hasGsap && window.LeafScene) model = LeafScene.create(canvas, { small: upright() || matchMedia('(pointer: coarse)').matches, calm });
-} catch (e) { model = null; } // no WebGL: the page shows the picture version instead
+} catch (e) { model = null; }
+if (!model && !lite && window.Eco) { Eco.go('auto'); return; } // no WebGL: the light version shows pictures instead
 
 if (model) {
   root.classList.add('live');
@@ -39,7 +40,7 @@ if (model) {
     s.line = document.createElementNS(NSV, 'path'); s.dot = document.createElementNS(NSV, 'circle'); s.dot.setAttribute('r', 5); svg.append(s.line, s.dot);
   });
   const hero = $('.hero'), foot = $('.hero-foot'), note = $('.note'), dots = $('.steps'), stepBtns = $$('.steps button');
-  let W = 0, H = 0, tall = false, ratio = Math.min(devicePixelRatio || 1, 2), lastP = -1;
+  let W = 0, H = 0, tall = false, ratio = Math.min(devicePixelRatio || 1, 2), lastP = -1, lastTone = '';
 
   const measure = () => {
     W = stage.clientWidth; H = stage.clientHeight; tall = W / H < 0.85;
@@ -58,7 +59,8 @@ if (model) {
   addEventListener('pointermove', aim, { passive: true });
   addEventListener('pointerdown', aim, { passive: true });
 
-  const room = () => Math.max(1, (track.offsetHeight - H) / 8); // page length of one step
+  let long = track.offsetHeight; new ResizeObserver(() => { long = track.offsetHeight; }).observe(track);
+  const room = () => Math.max(1, (long - H) / 8); // page length of one step
   const travel = () => room() * (tall ? 0.52 : 1); // under an upright model the next box comes in sooner
   const lerp3 = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
   let seen = true, slow = 0, frames = 0, prev = 0;
@@ -114,7 +116,7 @@ if (model) {
     if (s0 === lastP) return;
     lastP = s0;
     const i = Math.min(7, Math.floor(p)), f = p - i;
-    stage.style.setProperty('--stage', `rgb(${lerp3(tones[i], tones[i + 1], f)})`);
+    const tone = `rgb(${lerp3(tones[i], tones[i + 1], f)})`; if (tone !== lastTone) stage.style.background = lastTone = tone;
     // Words travel with the page, one screen-step apart, so the next box is already arriving as this one leaves
     const h = calm ? +(p < 0.5) : clamp(1.7 - s0 * 2.4), up = calm ? 0 : -s0 * room();
     hero.style.opacity = h; foot.style.opacity = tall && !calm ? clamp(1 - s0 * 4.5) : h; hero.style.transform = foot.style.transform = `translateY(${up.toFixed(1)}px)`; hero.style.visibility = foot.style.visibility = h > 0.01 ? 'visible' : 'hidden';
@@ -163,7 +165,8 @@ if (model) {
   }, { passive: false });
 
   let ty = 0, tx = 0, swiped = true, finger = false;
-  const grip = () => { stage.style.touchAction = canvas.style.touchAction = scrollY >= end() - 2 ? 'pan-y' : 'pinch-zoom'; };
+  let held = '';
+  const grip = () => { const to = scrollY >= end() - 2 ? 'pan-y' : 'pinch-zoom'; if (to !== held) stage.style.touchAction = canvas.style.touchAction = held = to; };
   stage.addEventListener('touchstart', e => { swiped = e.touches.length > 1 || scrollY > end() + 2; ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive: true });
   stage.addEventListener('touchmove', e => {
     if (swiped && scrollY >= end() - 2 && !busy) return;
@@ -199,9 +202,9 @@ if (model) {
 
   var goTo = n => { if (scrollY <= end() + 1) toStep(n); else scrollTo({ top: Math.round(n * room()), behavior: calm ? 'auto' : 'smooth' }); };
 } else {
-  const still = $('.flat-only'); still.src = still.dataset.src;
-  var goTo = n => scrollTo({ top: n ? $(`.step[data-at="${n}"]`).offsetTop - 90 : 0, behavior: calm ? 'auto' : 'smooth' });
+  var goTo = n => { const e = $(`.shot[data-n="${n}"]`); scrollTo(0, n && e ? Math.round(e.getBoundingClientRect().top + scrollY - Math.max(0, (innerHeight - e.offsetHeight) / 2)) : 0); };
 }
+if (window.Eco) Eco.back(goTo);
 const glide = y => scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' });
 $$('[data-step]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); goTo(+b.dataset.step); }));
 $$('a[href^="#"]:not([data-step]):not(.skip)').forEach(a => a.addEventListener('click', e => {
@@ -211,13 +214,16 @@ $$('a[href^="#"]:not([data-step]):not(.skip)').forEach(a => a.addEventListener('
 
 /* ---------- Top bar: marks the section you are in ---------- */
 const zones = $$('main > section, footer'), links = $$('.bar [data-zone]');
+var tops = [], marked; // where each section starts; measured only when the page changes size
+function survey() { tops = zones.map(z => [z, z.getBoundingClientRect().top + scrollY]); mark(); }
 function mark() {
   let now = '';
-  for (const z of zones) if (z.getBoundingClientRect().top <= innerHeight * 0.45) now = z === track ? ((model ? leafDrive.p < 0.5 : scrollY < innerHeight * 0.6) ? 'home' : 'model') : z.dataset.group || z.id || now;
+  for (const [z, top] of tops) if (top <= scrollY + innerHeight * 0.45) now = z === track ? ((model ? leafDrive.p < 0.5 : scrollY < innerHeight * 0.6) ? 'home' : 'model') : z.dataset.group || z.id || now;
+  if (now === marked) return; marked = now;
   links.forEach(a => { if (a.dataset.zone === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
 }
 addEventListener('scroll', mark, { passive: true });
-mark();
+new ResizeObserver(survey).observe(document.body);
 
 const NS = 'http://www.w3.org/2000/svg';
 const make = (n, a, parent) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.append(e); return e; };

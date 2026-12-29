@@ -208,7 +208,7 @@ function tick(now) {
   asked = requestAnimationFrame(tick);
 }
 function start() {
-  try { model = build(canvas); } catch (e) { box.classList.add('still'); return; } // no WebGL: the still picture stays
+  try { model = build(canvas); } catch (e) { box.classList.add('still'); if (window.Eco) Eco.slow(); return; } // no WebGL: the still picture stays
   box.classList.add('live3d'); fit();
   new ResizeObserver(fit).observe(box); if (document.fonts) document.fonts.ready.then(fit);
   // Off screen, give the picture and shadow memory back
