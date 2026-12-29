@@ -1,0 +1,79 @@
+/* The light version: every step of the 3D model as a picture with its words and labels. Nothing here runs after the page is laid out.
+   The pictures in images/light/ are photographs of the same 3D scenes that the full version draws live. */
+(function () {
+'use strict';
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const upright = matchMedia('(max-width: 800px), (max-aspect-ratio: 85/100)');
+// Where each part sits in its picture, in percent: across, down. First the wide pictures, then the tall ones.
+const SPOTS = [{
+  1: { whole: [37.8, 54.3], core: [57.3, 45.6], micro: [66.3, 49.8], coat: [65.2, 75.2] },
+  2: { sun: [94.5, 17.9], panels: [70.9, 60.3], intake: [67, 35.2], tank: [54.5, 41.1], silo: [55.4, 30.9], drums: [51.5, 63.5] },
+  3: { panelsAt: [51.5, 50.6] }, 4: { intakeAt: [59.7, 62.3] }, 5: { tankAt: [53.8, 55.2] }, 6: { siloAt: [64.4, 45] }, 7: { drumsAt: [49.3, 51.6] },
+  8: { leafAt: [44.1, 68.3], nox: [79.9, 25.6], grain: [58.2, 66], drop: [77.4, 57.7] }
+}, {
+  1: { whole: [27.2, 33.1], core: [56.4, 30.5], micro: [67.8, 32.8], coat: [66.1, 46.6] },
+  2: { sun: [71.2, 5], panels: [58.7, 37.6], intake: [54.6, 24.7], tank: [40.5, 28], silo: [41.1, 22.3], drums: [37.6, 39.1] },
+  3: { panelsAt: [27.6, 34.4] }, 4: { intakeAt: [40.1, 41.5] }, 5: { tankAt: [33, 36.9] }, 6: { siloAt: [46.4, 31.1] }, 7: { drumsAt: [25.7, 34.8] },
+  8: { leafAt: [36.7, 45], nox: [63.4, 19.1], grain: [49.9, 43], drop: [65, 38.2] }
+}];
+// The split scene: across and down in percent, then how far the label sits from its line, in pixels
+const HALVES = [
+  { air: [21.1, 47.3, 22], food: [24.5, 91.9, 22], coat: [55.1, 40.6, 44], mix: [76.7, 86.7, 150], screen: [84.4, 64.6, 60], dose: [91.7, 90.9, 85] },
+  { air: [3.2, 58.1, 1], food: [10.3, 89.3, 22], coat: [12.4, 55.7, 39], mix: [54.3, 86, 150], screen: [77.5, 71.6, 148], dose: [84.6, 88.7, 156] }
+];
+const NS = 'http://www.w3.org/2000/svg', stage = $('.stage'), shots = [];
+const picture = n => {
+  const p = document.createElement('picture'), s = document.createElement('source'), i = new Image(); p.className = 'pic';
+  s.media = n ? upright.media : '(max-aspect-ratio: 60/100)'; s.srcset = `images/light/step-${n}-tall.webp`; if (n) i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.width = 1600; i.height = 900; i.src = `images/light/step-${n}.webp`; p.append(s, i); return p;
+};
+
+const open = document.createElement('div'); open.className = 'shot opening'; open.dataset.n = 0; open.append(picture(0), $('.hero'), $('.hero-foot'));
+const rows = [open];
+for (let n = 1; n <= 8; n++) {
+  const e = document.createElement('div'), pic = picture(n), lines = document.createElementNS(NS, 'svg'), step = $(`.step[data-at="${n}"]`), calls = $$(`.call[data-on="${n}"]`), tags = $$(`.tag[data-on="${n}"]`);
+  e.className = 'shot'; e.dataset.n = n; lines.setAttribute('class', 'lines'); lines.setAttribute('aria-hidden', 'true');
+  const names = document.createElement('div'); names.className = 'tags'; names.setAttribute('aria-hidden', 'true'); names.append(...tags);
+  e.append(pic, lines, names, step, ...calls); rows.push(e); shots.push({ n, e, pic, lines, boxes: [step, ...calls].filter(b => b.dataset.mark), tags });
+}
+stage.textContent = ''; stage.append(...rows);
+$('.coins').closest('figure').querySelectorAll('small').forEach(s => { s.textContent = s.textContent.replace('flipping coins', 'faded coins'); });
+$$('img[data-light]').forEach(i => { i.src = i.dataset.light; });
+
+const halves = $('.halves'); halves.classList.add('photo'); halves.querySelector('canvas').remove();
+function place() {
+  const tall = +upright.matches;
+  // Read every size first and write afterwards, so the browser lays the page out once
+  const seen = shots.map(s => ({ s, w: s.pic.offsetWidth, h: s.pic.offsetHeight, W: s.e.offsetWidth, boxes: s.boxes.map(b => ({ b, x: b.offsetLeft, y: b.offsetTop - (tall ? 0 : b.offsetHeight / 2), w: b.offsetWidth, h: b.offsetHeight })), tags: s.tags.map(t => ({ t, w: t.offsetWidth, h: t.offsetHeight })) }));
+  const chips = $$('.chip').map(e => { const half = halves.querySelectorAll('.half')[e.dataset.half]; const CW = halves.offsetWidth, H = tall ? CW * 800 / 412 : halves.offsetHeight; return { e, w: e.offsetWidth, h: e.offsetHeight, H, y0: tall ? half.offsetTop + half.offsetHeight - H : 0 }; }), CW = halves.offsetWidth; // tall pictures stand on the bottom edge
+  for (const { s, w, h, W, boxes, tags } of seen) {
+    const at = m => { const [x, y] = SPOTS[tall][s.n][m]; return [x / 100 * w, y / 100 * h]; };
+    s.lines.textContent = '';
+    for (const { b, x: bx, y: by, w: bw, h: bh } of boxes) {
+      if (!bw || (tall && b.classList.contains('call'))) continue;
+      const [x, y] = at(b.dataset.mark), right = b.classList.contains('call'), mid = by + bh / 2, ax = clamp(x, bx + 24, bx + bw - 24);
+      const p = document.createElementNS(NS, 'path'), c = document.createElementNS(NS, 'circle');
+      const bend = Math.min(30, Math.abs(right ? bx - x : x - bx - bw) / 2);
+      p.setAttribute('d', tall ? `M${ax} ${by}V${by - 22}L${x} ${y}` : right ? `M${bx} ${mid}H${bx - bend}L${x} ${y}` : `M${bx + bw} ${mid}H${bx + bw + bend}L${x} ${y}`);
+      c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 5); s.lines.append(p, c);
+    }
+    for (const { t, w: tw, h: th } of tags) {
+      const dir = (tall && t.dataset.pside) || t.dataset.side || 'above', [x, y] = at(t.dataset.mark), tx = dir === 'left' ? x - tw - 44 : x, over = Math.max(0, tx + tw + 12 - W);
+      t.dataset.dir = dir; t.style.setProperty('--shift', over + 'px');
+      t.style.transform = `translate(${(tx - over).toFixed(1)}px,${(dir === 'above' ? y - th - 40 : dir === 'below' ? y + 40 : y - th / 2).toFixed(1)}px)`;
+    }
+  }
+  const put = chips.map(({ e, w, h, y0, H }) => {
+    const [px, py, lead] = HALVES[tall][e.dataset.at], x = px / 100 * CW, y = y0 + py / 100 * H, gap = +(tall && e.dataset.pgap || e.dataset.gap), above = e.dataset.dir === 'above';
+    return { e, w, h, x, y, above, X: clamp(x - lead, 12, CW - w - 12), Y: above ? y - h - gap : Math.min(y + gap, y0 + H - h - 8) };
+  });
+  for (const a of put) for (const b of put) if (a !== b && a.X < b.X && a.X + a.w + 8 > b.X && Math.abs(a.Y - b.Y) < a.h + 6) { if (b.X - a.w - 8 >= 12 && !tall) a.X = b.X - a.w - 8; else a.Y = b.Y - a.h - 8; } // make room for a neighbour
+  for (const { e, h, x, y, above, X, Y } of put) {
+    const set = (k, v) => e.style.setProperty(k, v.toFixed(1) + 'px');
+    e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; set('--x', x - X); set('--y', y - Y); set('--len', above ? y - Y - h : Y - y);
+  }
+}
+place();
+let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide || !upright.matches) { wide = innerWidth; place(); } });
+if (document.fonts) document.fonts.ready.then(place);
+})();

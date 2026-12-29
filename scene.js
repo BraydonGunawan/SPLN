@@ -622,7 +622,7 @@ function create(canvas, opts) {
   const LAST = 8;
   const A = { t: V(), dir: V() }, B = { t: V(), dir: V() }, eye = V(), LP = V(), DP = V(), q = V(), w = V(), hit = V();
   const view = { p: 0, time: 0, mx: 0.35, my: 0.45 };
-  let lx = 0.35, ly = 0.45, lastT = null;
+  let lx = 0.35, ly = 0.45, lastT = null, beat = 0;
 
   function frame(now) {
     const dt = lastT === null ? 0 : Math.min(0.05, now - lastT); lastT = now;
@@ -711,7 +711,7 @@ function create(canvas, opts) {
     day.target.position.copy(p < 7.15 ? G : L.K); day.position.copy(day.target.position).addScaledVector(DP, 12);
     day.shadow.normalBias = mix(0.03, 0.004, tight);
     const sc = day.shadow.camera; if (Math.abs(sc.right - span) > 0.001) { sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span; sc.near = 1; sc.far = 26; sc.updateProjectionMatrix(); }
-    day.intensity = 3.1 * dawn; day.shadow.autoUpdate = dawn > 0.01;
+    day.intensity = 3.1 * dawn; day.shadow.autoUpdate = dawn > 0.01 && (p < 2 || p > 7 || ++beat % 2 === 0); // inside the factory only small parts move, so every other frame is enough
     hemi.intensity = mix(0.06, mix(0.75, 0.62, tight), dawn); scene.environmentIntensity = mix(0.045, mix(0.55, 0.5, tight), dawn);
     renderer.render(scene, camera);
   }

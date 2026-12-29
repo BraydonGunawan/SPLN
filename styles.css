@@ -67,7 +67,7 @@ h1 span { display: block; }
 .live .flat-only { display: none; }
 .live #scene { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .live .hero { position: absolute; inset: 0 0 auto; margin: 0; background: none; will-change: transform, opacity; }
-.live .hero-foot { position: absolute; left: 0; bottom: 0; margin: 0; padding: 0 var(--pad) clamp(28px, 5vh, 56px); background: none; z-index: 3; }
+.live .hero-foot { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 0 var(--pad) clamp(28px, 5vh, 56px); background: none; z-index: 3; }
 .live .hero-foot p { max-width: 17.5em; }
 .box { background: #fff; border-radius: 14px; }
 .step .role { font-weight: 650; color: var(--leaf); }
@@ -286,3 +286,44 @@ footer { background: var(--night); color: #fff; padding: clamp(90px, 15vh, 160px
   .btn, .steps, .tip { transition: opacity 150ms ease; }
 }
 @media (max-height: 720px) and (min-aspect-ratio: 1/1) { .half p { font-size: 1rem; } }
+
+/* A quiet way to change between the full and the light version (boot.js) */
+.swap { min-height: 44px; padding: 0; font-size: 0.9375rem; color: #bdd6b2; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+.swap[hidden] { display: none; }
+.hero-foot .swap { position: absolute; right: var(--pad); bottom: clamp(24px, 4.6vh, 50px); padding: 0 14px; border-radius: 10px; color: #fff; background: rgba(14, 32, 24, 0.78); }
+footer .btn + .swap { display: block; margin-top: 14px; }
+@media (hover: hover) and (pointer: fine) { .swap:hover { color: #fff; } }
+@media (max-width: 800px), (max-aspect-ratio: 85/100) { .hero-foot .swap { display: none; } }
+
+/* The light version (light.js): pictures of the 3D scenes, and nothing that keeps moving */
+.lite .bar { left: 0; right: 0; margin: 0 auto; translate: none; background: #1b3a2a; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lite .stage { padding: 0 0 24px; }
+.lite .shot { position: relative; margin: 24px 24px 0; }
+.lite .shot:not(.opening) { aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; }
+.lite .shot.opening { margin: 0; height: 100vh; height: 100svh; min-height: 520px; background: var(--night); overflow: hidden; }
+.lite .pic, .lite .pic img { display: block; width: 100%; height: 100%; }
+.lite .opening .pic { position: absolute; inset: 0; } .lite .opening .pic img { object-fit: cover; object-position: 50% 100%; }
+.lite .hero { position: absolute; top: 0; left: 0; right: 0; margin: 0; background: none; }
+.lite .hero-foot { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 0 var(--pad) clamp(28px, 5vh, 56px); background: none; }
+.lite .hero-foot p { max-width: 17.5em; } .lite .hero h1 { font-size: clamp(2.6rem, min(8vw, 12.4vh), 10rem); }
+.lite .step, .lite .call { position: absolute; margin: 0; top: 50%; transform: translateY(-50%); }
+.lite .step { left: calc(var(--pad) - 24px); width: min(31vw, 27rem); } .lite .step h2 { font-size: clamp(1.75rem, 2.9vw, 3rem); margin-bottom: 14px; }
+.lite .call { right: calc(var(--pad) - 24px); top: var(--y); width: min(23vw, 19rem); }
+.lite .lines { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lite .tags { display: block; position: absolute; inset: 0; pointer-events: none; } .lite .tag { opacity: 1; pointer-events: auto; }
+.lite .halves { height: auto; aspect-ratio: 16/10; background: url(images/light/halves.webp) 0 0 / 100% 100%; } .lite .half { background: none; height: auto; min-height: 0; }
+.lite .halves .chips { display: block; inset: 0; padding: 0; } .lite .halves .chip { position: absolute !important; display: block !important; }
+.lite .halves .chip::before, .lite .halves .chip::after { display: block !important; }
+.lite .dry img, .lite .home img { animation: none; }
+@media (max-width: 1100px) { .lite .hero-foot p { max-width: 13em; } .lite .half { padding-top: 96px; } .lite .half h2 { font-size: 1.75rem; } .lite .half p { margin-top: 8px; font-size: 0.9375rem; } .lite .call { width: auto; padding: 10px 14px; } .lite .call p { display: none; } .lite .step p { font-size: 1rem; line-height: 1.4; } .lite .step.box { padding: 18px 20px; } }
+@media (max-width: 800px), (max-aspect-ratio: 85/100) {
+  .lite .shot { margin: 0; } .lite .shot:not(.opening) { aspect-ratio: auto; border-radius: 0; overflow: visible; padding-bottom: 32px; }
+  .lite .shot:not(.opening) .pic { height: auto; aspect-ratio: 4/5; }
+  .lite .hero { padding-top: clamp(78px, 12.4svh, 126px); }
+  .lite .hero-foot { text-align: center; padding-top: 90px; background: linear-gradient(180deg, transparent, var(--night) 45%); } .lite .hero-foot p { max-width: 21em; margin: 0 auto 18px; font-size: 1.0625rem; }
+  .lite .step, .lite .call { position: relative; left: auto; right: auto; top: auto; transform: none; width: auto; max-width: 38rem; margin: 12px max(var(--pad), 50% - 19rem) 0; }
+  .lite .step { margin-top: -22%; } .lite .call p { display: block; } .lite .tag.tall { display: block; } .lite .tag[data-mark="sun"] { display: none; }
+  .lite .halves { aspect-ratio: auto; background: none; } .lite .half { aspect-ratio: 412/800; min-height: 0; padding-top: 104px; } .lite .half h2 { font-size: 2rem; } .lite .half p { font-size: 1rem; }
+  .lite .half.known { background: var(--sky) url(images/light/known.webp) 0 100% / 100% auto no-repeat; } .lite .half.open { background: var(--night) url(images/light/prove.webp) 0 100% / 100% auto no-repeat; }
+}
+@media (min-width: 600px) and (max-width: 800px), (min-width: 600px) and (max-aspect-ratio: 85/100) { .lite .half { aspect-ratio: 412/560; } .lite .known p { max-width: 20em; } }
