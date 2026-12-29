@@ -61,7 +61,7 @@ if (model) {
   const travel = () => room() * (tall ? 0.52 : 1); // under an upright model the next box comes in sooner
   const lerp3 = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
   let seen = true, slow = 0, frames = 0, prev = 0;
-  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting;  }).observe(track);
+  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }).observe(track);
 
   gsap.ticker.add(time => {
     if (!seen || document.hidden) { prev = 0; return; }
@@ -126,7 +126,72 @@ if (model) {
 
   window.leafDrive = drive;
 
-  var goTo = n => scrollTo({ top: n * room(), behavior: calm ? 'auto' : 'smooth' });
+
+  /* Inside the 3D diagram one scroll plays one full step and always finishes. The rest of the page scrolls freely. */
+  const end = () => Math.round(8 * room()), spot = () => scrollY / room();
+  let busy = false, began = 0, ended = 0, queued = 0, slide = null, at = 0;
+  const jump = y => scrollTo({ top: y, behavior: 'instant' });
+  const done = () => { slide = null; busy = false; ended = performance.now(); if (queued) { const d = queued; queued = 0; if (spot() < 7.99 || d < 0) move(d); } };
+  const toStep = n => {
+    at = n = clamp(n, 0, 8); busy = true; began = performance.now(); queued = 0; if (slide) slide.kill();
+    const y = Math.round(n * room());
+    if (calm) { jump(y); setTimeout(done, 250); return; }
+    const o = { y: scrollY }, far = Math.abs(y - o.y) / room();
+    slide = gsap.to(o, { y, duration: Math.min(1.9, 0.75 + 0.25 * far), ease: 'power2.inOut', onUpdate: () => jump(o.y), onComplete: () => { jump(y); done(); } });
+  };
+  function move(dir) { const n = dir > 0 ? Math.floor(spot() + 0.02) + 1 : Math.ceil(spot() - 0.02) - 1; if (n >= 0 && n <= 8) toStep(n); }
+
+  // Mouse wheels send separate clicks; trackpads send a burst that fades out. Each click or burst counts once.
+  let last = 0, before = 0, recent = 0;
+  addEventListener('wheel', e => {
+    if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const now = e.timeStamp, size = Math.abs(e.deltaMode ? e.deltaY * 40 : e.deltaY), dir = Math.sign(e.deltaY), gap = now - last, y = scrollY;
+    if (!size) return;
+    recent = gap > 140 ? 0 : recent * 0.94;
+    const fresh = gap > 140 || size > recent * 1.35 + 6 || dir !== Math.sign(before), held = size >= 60 && size === Math.abs(before) && now - ended > 250;
+    recent = Math.max(recent, size); last = now; before = dir * size;
+    if (busy) { e.preventDefault(); if (fresh && now - began > 750) queued = dir; return; }
+    if (y > end() + 1) { if (dir < 0 && y - size < end()) { e.preventDefault(); toStep(8); } return; } // coming back up stops at the last step first
+    if (y >= end() - 1 && dir > 0) { if (!fresh && !held && now - ended < 1200) e.preventDefault(); return; } // the last step is done: scroll on freely
+    e.preventDefault(); if (fresh || held) move(dir);
+  }, { passive: false });
+
+  let ty = 0, tx = 0, swiped = true, finger = false;
+  const grip = () => { stage.style.touchAction = canvas.style.touchAction = scrollY >= end() - 2 ? 'pan-y' : 'pinch-zoom'; };
+  stage.addEventListener('touchstart', e => { swiped = e.touches.length > 1 || scrollY > end() + 2; ty = e.touches[0].clientY; tx = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchmove', e => {
+    if (swiped && scrollY >= end() - 2 && !busy) return;
+    const dy = ty - e.touches[0].clientY;
+    if (scrollY >= end() - 2 && dy > 0 && !busy) { swiped = true; return; }
+    if (e.touches.length > 1) { swiped = true; return; }
+    if (e.cancelable) e.preventDefault();
+    if (swiped || Math.abs(dy) < 28 || Math.abs(dy) < Math.abs(tx - e.touches[0].clientX)) return;
+    swiped = true; if (!busy) move(Math.sign(dy)); else if (performance.now() - began > 750) queued = Math.sign(dy);
+  }, { passive: false });
+
+  addEventListener('keydown', e => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.key === ' ' && e.target.closest('button,a'))) return;
+    const dir = { PageDown: 1, ArrowDown: 1, PageUp: -1, ArrowUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key];
+    if (!dir || scrollY > end() + 1 || (dir > 0 && scrollY >= end() - 1)) return;
+    e.preventDefault(); if (!busy) move(dir); else if (!e.repeat && performance.now() - began > 750) queued = dir;
+  });
+
+  // Scrollbar drags and flings can still land between two steps: finish the trip for them
+  let timer = 0, wasY = scrollY, way = 1;
+  const settle = () => {
+    const n = spot(), near = Math.round(n); if (busy || finger || scrollY >= end() - 1) return;
+    if (Math.abs(n - near) * room() < 2) { at = near; return; }
+    toStep(Math.abs(n - near) < 0.15 ? near : way > 0 ? Math.ceil(n) : Math.floor(n));
+  };
+  const soon = () => { clearTimeout(timer); timer = setTimeout(settle, 180); };
+  addEventListener('touchstart', () => { finger = true; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(n => addEventListener(n, () => { finger = false; soon(); }, { passive: true }));
+  addEventListener('scroll', () => { if (scrollY !== wasY) way = scrollY - wasY; wasY = scrollY; if (scrollY >= end() - 1) at = 8; grip(); soon(); }, { passive: true });
+  let wide = innerWidth, high = innerHeight;
+  addEventListener('resize', () => { const real = innerWidth !== wide || Math.abs(innerHeight - high) > 120; wide = innerWidth; high = innerHeight; if (real && !busy && scrollY < end() + H * 0.5 && at < 8) jump(Math.round(at * room())); });
+  grip();
+
+  var goTo = n => { if (scrollY <= end() + 1) toStep(n); else scrollTo({ top: Math.round(n * room()), behavior: calm ? 'auto' : 'smooth' }); };
 } else {
   var goTo = n => scrollTo({ top: n ? $(`.step[data-at="${n}"]`).offsetTop - 90 : 0, behavior: calm ? 'auto' : 'smooth' });
 }
