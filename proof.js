@@ -149,9 +149,9 @@ function build(canvas) {
     // One of each stays put for its label
     gas.put(NG, -2.75, 0.75 + Math.sin(t) * 0.03, 0.6, 0.15, Math.sin(t * 0.5) * 0.3); nit.put(NG, -2.45, onLeaf(-2.45, 1.05, 0.13), 1.05, 0.15, t * 0.25);
     gas.instanceMatrix.needsUpdate = nit.instanceMatrix.needsUpdate = true;
-    // Lab half: the stick, and the lamp that follows the cursor
-    const overCup = onLab && p.cup; free = overCup ? 0 : free + dt; const go = overCup || free % 9 < 5.2 ? 1 : 0;
-    stick.move(dt, overCup, p.cu, go); if (!calm) stir += (go - stir) * (1 - Math.exp(-dt * (go > stir ? 2 : 0.6)));
+    // Lab half: the stick stirs by itself, and the lamp follows the cursor
+    free += dt; const go = free % 9 < 5.2 ? 1 : 0;
+    stick.move(dt, false, 0, go); if (!calm) stir += (go - stir) * (1 - Math.exp(-dt * (go > stir ? 2 : 0.6)));
     const tx = (stick.u - 0.5) * 0.84, tip = q.set(tx, 0.1, 0.1 + Math.sin(stick.u * Math.PI) * 0.16), topv = V(-0.3 + tx * 0.25, 2.0, -0.12);
     rod.position.copy(tip).add(topv).multiplyScalar(0.5); rod.quaternion.setFromUnitVectors(V(0, 1, 0), topv.clone().sub(tip).normalize());
     const swirl = (m, n, off, size) => { for (let i = 0; i < n; i++) {
@@ -177,15 +177,14 @@ function build(canvas) {
   }
   // Where a 3D point lands on the page, inside the box
   function where(i, name) { const [x, y, w, h] = look(i); q.copy(spots[name]()).project(cam); return [x + (q.x * 0.5 + 0.5) * w, y + (-q.y * 0.5 + 0.5) * h]; }
-  function cup() { const [x, y, w, h] = look(1), at = (a, b) => { B.localToWorld(q.set(a, b, 0)).project(cam); return [x + (q.x * 0.5 + 0.5) * w, y + (-q.y * 0.5 + 0.5) * h]; }, a = at(-RB, 1.9), b = at(RB, 0); return { x: a[0], y: a[1], w: b[0] - a[0], h: b[1] - a[1] }; }
-  return { frame, layout, where, cup, p, get halves() { return halves; }, get stacked() { return stacked; } };
+  return { frame, layout, where, p, get halves() { return halves; }, get stacked() { return stacked; } };
 }
 
 /* ---------- On the page ---------- */
 const canvas = box.querySelector('canvas'), tags = [...box.querySelectorAll('.chip')];
-let model = null, last = 0, asked = 0, ratio = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2), slow = 0, frames = 0, show = [true, true], glassBox;
+let model = null, last = 0, asked = 0, ratio = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2), slow = 0, frames = 0, show = [true, true];
 function fit() {
-  model.layout(ratio); model.frame(0, [true, true]); glassBox = model.cup();
+  model.layout(ratio); model.frame(0, [true, true]);
   const spots = tags.map(e => {
     const [x, y] = model.where(+e.dataset.half, e.dataset.at), up = model.stacked, L = +(up && e.dataset.pgap || e.dataset.gap), lead = +(up && e.dataset.plead || e.dataset.lead || 22), w = e.offsetWidth, h = e.offsetHeight;
     return { e, x, y, w, h, X: clamp(x - lead, 12, box.clientWidth - w - 12), Y: e.dataset.dir === 'above' ? y - h - L : Math.min(y + L, model.halves[+e.dataset.half].y + model.halves[+e.dataset.half].h - h - 10) };
@@ -210,7 +209,7 @@ function start() {
   const at = e => {
     const b = box.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, i = model.halves.findIndex(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h), h = model.halves[i];
     if (!h) { model.p.on = false; return; }
-    Object.assign(model.p, { on: true, side: i, u: (x - h.x) / h.w, cup: x > glassBox.x - 10 && x < glassBox.x + glassBox.w + 10 && y > glassBox.y && y < glassBox.y + glassBox.h, cu: (x - glassBox.x) / glassBox.w });
+    Object.assign(model.p, { on: true, side: i, u: (x - h.x) / h.w });
   };
   box.addEventListener('pointermove', at); box.addEventListener('pointerdown', at);
   ['pointerleave', 'pointercancel'].forEach(n => box.addEventListener(n, () => { model.p.on = false; }));
