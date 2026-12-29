@@ -349,12 +349,6 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   new ResizeObserver(fit).observe(cv); fit();
 }
 
-/* ---------- Bars ---------- */
-if (hasGsap && !calm) {
-  for (const [box, bars] of [['.ranges', '.range i'], ['.rises', '.rise']]) loop($(box), gsap.timeline({ repeat: -1, paused: true })
-    .fromTo(bars, { '--k': 0 }, { '--k': 1, duration: 1.4, ease: 'power3.out', stagger: 0.2 }).to(bars, { '--k': 0, duration: 0.6, ease: 'power2.inOut' }, '+=3.6'));
-}
-
 /* ---------- Market line ---------- */
 {
   const box = $('#market'), data = Array.from({ length: 9 }, (_, i) => ({ y: 2025 + i, v: i === 8 ? 114 : 67 * Math.pow(1.068, i) }));

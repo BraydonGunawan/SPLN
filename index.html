@@ -146,21 +146,17 @@
   <h2>Fertilizer is a big bill, and prices keep moving</h2>
   <div class="pair">
     <figure class="chart">
-      <figcaption>Fertilizer as a share of operating costs since 2020</figcaption>
-      <div class="ranges" role="img" aria-label="Corn, 33 to 44 percent. Wheat, 34 to 45 percent.">
-        <div class="range"><span>Corn</span><i style="--a:33;--b:44"></i><em>33–44%</em></div>
-        <div class="range"><span>Wheat</span><i style="--a:34;--b:45"></i><em>34–45%</em></div>
-        <div class="scale"><span>0%</span><span>50%</span></div>
+      <figcaption>Out of every $100 spent growing a crop, this much goes to fertilizer</figcaption>
+      <div class="coins">
+        <div><canvas data-a="33" data-b="44" role="img" aria-label="Corn: 33 to 44 of 100 coins turn gold."></canvas><p><b>$33 to $44</b> Corn</p></div>
+        <div><canvas data-a="34" data-b="45" role="img" aria-label="Wheat: 34 to 45 of 100 coins turn gold."></canvas><p><b>$34 to $45</b> Wheat</p></div>
       </div>
-      <small>USDA Economic Research Service, 2025</small>
+      <small>Share of operating costs since 2020. The flipping coins show how much it changes. USDA Economic Research Service, 2025</small>
     </figure>
     <figure class="chart">
       <figcaption>Price rise the World Bank projected for 2026</figcaption>
-      <div class="rises" role="img" aria-label="Urea, up 60 percent. All fertilizer, up 31 percent.">
-        <div class="rise" style="--v:60"><em>+60%</em><i></i><span>Urea</span></div>
-        <div class="rise" style="--v:31"><em>+31%</em><i></i><span>All fertilizer</span></div>
-      </div>
-      <small>Commodity Markets Outlook, April 2026</small>
+      <canvas id="pour" role="img" aria-label="Urea, up 60 percent. All fertilizer, up 31 percent."></canvas>
+      <small>One granule for every percent. Commodity Markets Outlook, April 2026</small>
     </figure>
   </div>
   <figure class="chart market">
@@ -180,27 +176,41 @@
 
 <section id="evidence" class="proof">
   <h2>What is known, and what we have to prove</h2>
-  <div class="split">
-    <div>
-      <h3>Shown in published research</h3>
-      <ul>
-        <li>Titanium dioxide turns nitrogen oxides into nitrate when light hits it.</li>
-        <li>Adding other elements lets it work in visible daylight.</li>
-        <li>Leaves absorb nutrients through their surface.</li>
-        <li>Plants need molybdenum to use nitrate.</li>
-      </ul>
+
+  <div class="known">
+    <div class="lab">
+      <canvas id="sunlab" role="img" aria-label="A leaf cut open under a moving sun. Nitrogen oxides that touch a sunlit grain become nitrate and sink into the leaf. In the shade they bounce off."></canvas>
+      <p class="try">Move the sun over the grains</p>
+      <p class="tally" aria-hidden="true"><b id="made">0</b> nitrate made</p>
+      <p class="fine">Illustration, not to scale</p>
     </div>
-    <div>
-      <h3>Our next bench tests</h3>
-      <ul>
-        <li>Does the granule dissolve fast enough and pass through sprayer screens?</li>
-        <li>Do the grains spread evenly again in the water?</li>
-        <li>Does the coating still react to light after it is made?</li>
-        <li>How much photocatalyst does each hectare need?</li>
-      </ul>
+    <h3>Shown in published research</h3>
+    <ul class="facts">
+      <li><b>Light starts it</b> Titanium dioxide turns nitrogen oxides into nitrate.</li>
+      <li><b>Daylight can do it</b> Adding other elements lets it use visible light.</li>
+      <li><b>Leaves take it in</b> Nutrients pass through the surface.</li>
+      <li><b>Molybdenum (Mo) helps</b> Plants need it to use nitrate.</li>
+    </ul>
+  </div>
+
+  <div class="tests">
+    <h3>Our next bench tests <span>Still open, still to be tested</span></h3>
+    <div class="bench">
+      <figure><canvas aria-hidden="true"></canvas><figcaption>Does it dissolve fast and clear the sprayer screens?</figcaption></figure>
+      <figure><canvas aria-hidden="true"></canvas><figcaption>Do the grains spread evenly in water?</figcaption></figure>
+      <figure><canvas aria-hidden="true"></canvas><figcaption>Does the finished coat still react to light?</figcaption></figure>
+      <figure><canvas aria-hidden="true"></canvas><figcaption>How much does each hectare need?</figcaption></figure>
     </div>
   </div>
-  <p class="limits">There are limits we already know. The granule can’t replace the nitrogen applied before planting, because it needs leaves and daylight. Ammonium sulfate can burn leaves at high rates, so the dose has a ceiling. Mineral grains on food crops will also need a regulatory review.</p>
+
+  <div class="limits">
+    <h3>Limits we already know</h3>
+    <ul>
+      <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 37h36M24 37V21M24 25c-8 0-11-4-11-10 7 0 11 3 11 10zM24 21c0-7 4-10 11-10 0 6-3 10-11 10z"/></svg><p>It needs leaves and daylight, so it can’t replace the nitrogen applied before planting.</p></li>
+      <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c2 8 11 12 11 22a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6 3-4 1-11 2-18z"/></svg><p>Too much ammonium sulfate can burn leaves, so the dose has a ceiling.</p></li>
+      <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 8h24v32H12zM18 5h12v7H18zM18 25l4 4 9-9"/></svg><p>Mineral grains on food crops will need a regulatory review.</p></li>
+    </ul>
+  </div>
 </section>
 
 <section id="story" class="story" data-group="story">
@@ -270,5 +280,6 @@
 <script src="vendor/gsap.min.js"></script>
 <script src="scene.js"></script>
 <script src="main.js"></script>
+<script src="visuals.js"></script>
 </body>
 </html>
