@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Sunlight-Powered Leaf Nitrogen</title>
-<meta name="description" content="A concept for a dry granule that goes in the spray tank and is designed to make nitrogen on the leaf, in daylight.">
+<title>Ecogen: Sunlight-Powered Leaf Nitrogen</title>
+<meta name="description" content="Ecogen’s concept for a dry granule that goes in the spray tank and is designed to make nitrogen on the leaf, in daylight.">
 <meta name="theme-color" content="#0e2018">
 <link rel="icon" href="images/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
@@ -14,9 +14,9 @@
 <a class="skip" href="#why">Skip the 3D model</a>
 
 <header class="bar">
-  <a class="brand" href="#top" data-home aria-label="Leaf Nitrogen, back to top">
+  <a class="brand" href="#top" data-home aria-label="Ecogen, back to top">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2a14 14 0 1 0 14 14H16z" fill="currentColor"/><path d="M19 13V3.2A13.200 13.200 0 0 1 28.800 13z" fill="#f4c63d"/></svg>
-    <span>Leaf Nitrogen</span>
+    <span>Ecogen</span>
   </a>
   <nav aria-label="Main">
     <a class="wide" href="#top" data-home data-zone="home">Home</a>
@@ -175,33 +175,31 @@
 </section>
 
 <section id="evidence" class="proof">
-  <h2>What is known, and what we have to prove</h2>
-
-  <div class="known">
-    <div class="lab">
-      <canvas id="sunlab" role="img" aria-label="A yellow grain on a big leaf. When the sun is over the grain, it glows and sends plant food through the leaf. When the sun moves away, it stops."></canvas>
-      <p class="try">Slide the sun over the grain</p>
+  <div class="halves">
+    <canvas aria-hidden="true"></canvas>
+    <div class="half known">
+      <h2>What is known</h2>
+      <p>Light on titanium dioxide turns nitrogen oxides in the air into nitrate, a plant food. Leaves can take in nutrients through their surface.</p>
     </div>
-    <h3>Sunlight on the grain makes food for the leaf</h3>
-    <p>Published research shows that light on titanium dioxide turns nitrogen oxides from the air into nitrate, which plants use, and that leaves can take in nutrients.</p>
-  </div>
-
-  <div class="tests">
-    <h3>Our next bench tests <span>Still open, still to be tested</span></h3>
-    <div class="bench">
-      <figure><canvas aria-hidden="true"></canvas><figcaption>Does it dissolve fast and clear the sprayer screens?</figcaption></figure>
-      <figure><canvas aria-hidden="true"></canvas><figcaption>Do the grains spread evenly in water?</figcaption></figure>
-      <figure><canvas aria-hidden="true"></canvas><figcaption>Does the finished coat still react to light?</figcaption></figure>
-      <figure><canvas aria-hidden="true"></canvas><figcaption>How much does each hectare need?</figcaption></figure>
+    <div class="half open">
+      <h2>What we have to prove</h2>
+      <p>That it still works once it is a finished granule. These are our next bench tests.</p>
     </div>
+    <ul class="chips">
+      <li class="chip" data-half="0" data-at="air" data-dir="above" data-gap="22">Polluted air</li>
+      <li class="chip" data-half="0" data-at="food" data-dir="below" data-gap="24">Plant food</li>
+      <li class="chip" data-half="1" data-at="coat" data-dir="above" data-gap="20" data-lead="44" data-pgap="38" data-plead="40">Still reacts to light?</li>
+      <li class="chip" data-half="1" data-at="mix" data-dir="below" data-gap="46" data-lead="150">Dissolves and mixes evenly?</li>
+      <li class="chip" data-half="1" data-at="screen" data-dir="above" data-gap="26" data-lead="60">Clears the sprayer screen?</li>
+      <li class="chip" data-half="1" data-at="dose" data-dir="below" data-gap="30" data-lead="80" data-pgap="70">How much per hectare?</li>
+    </ul>
   </div>
-
   <div class="limits">
     <h3>Limits we already know</h3>
     <ul>
-      <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 37h36M24 37V21M24 25c-8 0-11-4-11-10 7 0 11 3 11 10zM24 21c0-7 4-10 11-10 0 6-3 10-11 10z"/></svg><p>It needs leaves and daylight, so it can’t replace the nitrogen applied before planting.</p></li>
-      <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c2 8 11 12 11 22a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6 3-4 1-11 2-18z"/></svg><p>Too much ammonium sulfate can burn leaves, so the dose has a ceiling.</p></li>
-      <li><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 8h24v32H12zM18 5h12v7H18zM18 25l4 4 9-9"/></svg><p>Mineral grains on food crops will need a regulatory review.</p></li>
+      <li>It needs leaves and daylight, so it can’t replace the nitrogen applied before planting.</li>
+      <li>Too much ammonium sulfate can burn leaves, so the dose has a ceiling.</li>
+      <li>Mineral grains on food crops will need a regulatory review.</li>
     </ul>
   </div>
 </section>
@@ -220,7 +218,7 @@
       <figcaption>Stock photos from Unsplash. The people shown are not our team or customers.</figcaption>
     </figure>
     <div>
-      <p class="say">Farmers already pour a dry bag into the sprayer. We think that bag can do more good.</p>
+      <p class="say">Farmers already pour a dry bag into the sprayer. At Ecogen, we think that bag can do more good.</p>
       <p id="team-story" hidden></p>
       <dl>
         <div><dt>Mission</dt><dd>Make cleaner crop nutrition as easy as filling a spray tank.</dd></div>
@@ -245,7 +243,7 @@
 </main>
 
 <footer>
-  <p class="end">Leaf Nitrogen is a concept for the Conrad Challenge. It is not for sale yet.</p>
+  <p class="end">Leaf Nitrogen is a concept by Ecogen for the Conrad Challenge. It is not for sale yet.</p>
   <button class="btn" type="button" data-step="0">Back to the model</button>
   <div class="sources">
     <h2>Sources</h2>
@@ -274,5 +272,6 @@
 <script src="scene.js"></script>
 <script src="main.js"></script>
 <script src="visuals.js"></script>
+<script src="proof.js"></script>
 </body>
 </html>

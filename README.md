@@ -1,4 +1,4 @@
-# Leaf Nitrogen site
+# Ecogen: Leaf Nitrogen site
 
 Open `index.html` in any modern browser. There is nothing to install or build.
 
@@ -6,7 +6,8 @@ Open `index.html` in any modern browser. There is nothing to install or build.
 - `styles.css`: colors, type and layout
 - `scene.js`: the 3D model, made entirely from code
 - `main.js`: scrolling, charts and counters
-- `visuals.js`: the coins, falling granules, sunlit leaf and test bench
+- `visuals.js`: the coins and falling granules
+- `proof.js`: the split scene, known in daylight and still to prove in the lab
 - `config.js`: add your team story and photos here. Empty items stay hidden.
 - `images/`, `fonts/`, `vendor/`: pictures of the model, the Mona Sans font, and two libraries (three.js and GSAP)
 
