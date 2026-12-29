@@ -27,7 +27,7 @@
 
 <main id="top">
 
-<!-- The pinned 3D model. main.js moves it as you scroll. -->
+<!-- The 3D model. Each scroll moves it one full step (main.js). -->
 <section id="model" class="track" aria-label="How the granule works">
   <div class="stage">
     <div class="hero">
@@ -116,7 +116,7 @@
     <p>Part of it becomes nitrous oxide, a greenhouse gas 273 times more potent than carbon dioxide.</p>
   </div>
   <figure class="dots">
-    <svg id="dots" viewBox="0 0 560 560" role="img" aria-label="One hundred dots, one for each kilogram of nitrogen. Forty stay in the field and sixty drift away."></svg>
+    <div class="dots-box"><canvas id="dots" role="img" aria-label="One hundred molecules, one for each kilogram of nitrogen. Forty stay in the field and sixty drift away."></canvas></div>
     <figcaption><span class="k-stay">40 kg reaches the harvest</span><span class="k-lost">60 kg does not</span></figcaption>
   </figure>
 </section>
@@ -134,7 +134,7 @@
     </div>
     <figure>
       <p class="area"><span id="area">1 million</span> <span id="unit">hectares</span></p>
-      <canvas id="field" role="img" aria-label="A field that grows from one hectare to one million hectares as you scroll"></canvas>
+      <canvas id="field" role="img" aria-label="A field that grows from one hectare to one million hectares"></canvas>
       <figcaption>The yellow square marks the first hectare. Based on 160 kg of nitrogen per hectare at $1.68 per kg (US retail, November 2026) and about 10 kg CO<sub>2</sub>e per kg. Savings are before the cost of our product.</figcaption>
     </figure>
   </div>
@@ -250,7 +250,6 @@
 <script src="config.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/gsap.min.js"></script>
-<script src="vendor/ScrollTrigger.min.js"></script>
 <script src="scene.js"></script>
 <script src="main.js"></script>
 </body>

@@ -460,6 +460,30 @@ function create(canvas, opts) {
   const L = {}; // where things stand; set by layout()
   let portrait = null;
   const o = new T.Object3D();
+  // Ball-and-stick molecules: blue nitrogen in the middle, red oxygens around it
+  const moleculeGeometry = arms => {
+    const pos = [], nor = [], col = [], add = (geo, color, m) => {
+      const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(m), c = new T.Color(color), n = g.attributes.position.count;
+      for (let i = 0; i < n * 3; i++) { pos.push(g.attributes.position.array[i]); nor.push(g.attributes.normal.array[i]); }
+      for (let i = 0; i < n; i++) col.push(c.r, c.g, c.b);
+    };
+    const h = new T.Object3D(), put = (x, y, rz) => { h.position.set(x, y, 0); h.rotation.set(0, 0, rz); h.updateMatrix(); return h.matrix; };
+    add(new T.IcosahedronGeometry(0.44, 3), '#2f56c4', put(0, 0, 0));
+    for (const a of arms) {
+      const x = Math.cos(a), y = Math.sin(a);
+      add(new T.CylinderGeometry(0.13, 0.13, 0.9, 10), '#e9ecec', put(x * 0.45, y * 0.45, a - Math.PI / 2));
+      add(new T.IcosahedronGeometry(0.36, 3), '#d23a2c', put(x * 0.88, y * 0.88, 0));
+    }
+    const g = new T.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([k, v]) => g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), 3)));
+    return g;
+  };
+  const molecules = (n, arms, parent) => {
+    const m = new T.InstancedMesh(moleculeGeometry(arms), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }), n);
+    m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; (parent || scene).add(m);
+    m.put = (i, x, y, z, s) => { const t = view.time; o.position.set(x, y, z); o.scale.setScalar(Math.max(s, 1e-5)); o.rotation.set(i + t * (0.5 + (i % 5) * 0.16), i * 1.7 + t * (0.4 + (i % 7) * 0.12), i * 0.6 + t * 0.3); o.updateMatrix(); m.setMatrixAt(i, o.matrix); };
+    return m;
+  };
+  const NO2 = [0.41, Math.PI - 0.41], NO3 = [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6];
   const pool = (n, color, detail, rough, lumpy, parent) => {
     const m = new T.InstancedMesh(lumpy ? grainGeometry(detail) : new T.IcosahedronGeometry(1, detail), new T.MeshStandardMaterial({ color, roughness: rough }), n);
     m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; (parent || scene).add(m);
@@ -467,9 +491,9 @@ function create(canvas, opts) {
     return m;
   };
   const R1 = Array.from({ length: 600 }, () => [rnd(), rnd(), rnd(), rnd()]);
-  const NI = 34, NS = 46, smoke = pool(NI, '#9c5a3a', 2, 0.4, false, fac.g), stored = pool(NS, '#ffffff', 2, 0.25, false, fac.g);
+  const NI = 34, NS = 46, smoke = molecules(NI, NO2, fac.g), stored = molecules(NS, NO3, fac.g);
   const NB = 230, bed = pool(NB, '#f0d679', 5, 0.8, true); bed.castShadow = bed.receiveShadow = true;
-  const NG = 54, gas = pool(NG, '#9c5a3a', 3, 0.35), nit = pool(NG, '#f4fbff', 3, 0.2);
+  const NG = 54, gas = molecules(NG, NO2), nit = molecules(NG, NO3);
   gas.castShadow = nit.castShadow = true;
   const drops = [], ND = 15;
   const dg = new T.SphereGeometry(1, 48, 32);
@@ -576,11 +600,11 @@ function create(canvas, opts) {
       fac.outlet.visible = p > 1.8; fac.fan.rotation.y = -t * 3.2; fac.flows.forEach(m => { m.uniforms.uT.value = t; });
       for (let i = 0; i < NI; i++) { // polluted air drifts in and is drawn down into the fan
         const r = R1[i], k = (t * 0.16 + r[0]) % 1, a = r[1] * 6.283 + k * 2.4, pull = 1 - k, sp = 0.11 + 0.32 * pull * pull * (0.5 + r[2]);
-        smoke.put(i, SPOT.intake.x + Math.cos(a) * sp + 0.24 * pull * pull, 0.5 + 0.52 * pull * (0.6 + r[3] * 0.7), SPOT.intake.z + Math.sin(a) * sp + 0.22 * pull * pull, 0.0115 * smooth(0, 0.15, k) * (1 - smooth(0.93, 1, k)));
+        smoke.put(i, SPOT.intake.x + Math.cos(a) * sp + 0.24 * pull * pull, 0.5 + 0.52 * pull * (0.6 + r[3] * 0.7), SPOT.intake.z + Math.sin(a) * sp + 0.22 * pull * pull, 0.021 * smooth(0, 0.15, k) * (1 - smooth(0.93, 1, k)));
       }
       for (let i = 0; i < NS; i++) { // nitrate in the tank
         const r = R1[i + 60], a = r[0] * 6.283 + t * (0.15 + r[1] * 0.25), rr = Math.sqrt(r[2]) * 0.155;
-        stored.put(i, SPOT.tank.x + Math.cos(a) * rr, 0.1 + ((r[3] + Math.sin(t * 0.4 + i) * 0.04 + 1) % 1) * 0.22, SPOT.tank.z + Math.sin(a) * rr, 0.0075 + r[1] * 0.004);
+        stored.put(i, SPOT.tank.x + Math.cos(a) * rr, 0.1 + ((r[3] + Math.sin(t * 0.4 + i) * 0.04 + 1) % 1) * 0.22, SPOT.tank.z + Math.sin(a) * rr, 0.014 + r[1] * 0.005);
       }
       smoke.instanceMatrix.needsUpdate = stored.instanceMatrix.needsUpdate = true;
     }
@@ -590,14 +614,14 @@ function create(canvas, opts) {
     leaf.mesh.position.y = -9 * gone; leaf.mesh.visible = gone < 0.99;
     bed.visible = gas.visible = nit.visible = p > 7.02;
     if (bed.visible) {
-      for (let i = 0; i < NG; i++) { // brown nitrogen oxides touch a lit grain and become pale nitrate
+      for (let i = 0; i < NG; i++) { // nitrogen oxides touch a lit grain and pick up oxygen to become nitrate
         const r = R1[i + 60], b = L.bed[i % 90], k = (t * 0.09 + r[0]) % 1, hgt = P ? 1.1 : 0.95;
         const down = clamp(k / 0.62), y = mix(b.y + hgt * (0.7 + r[1] * 0.5), b.y + b.s, Math.pow(down, 1.35)), sw = (1 - down) * 0.3;
-        gas.put(i, b.x + Math.sin(t * 0.7 + i) * sw * 0.6 + (r[2] - 0.5) * sw * 2, y, b.z + Math.cos(t * 0.6 + i * 2) * sw * 0.5, k < 0.62 ? 0.021 * smooth(0, 0.1, k) : 0);
+        gas.put(i, b.x + Math.sin(t * 0.7 + i) * sw * 0.6 + (r[2] - 0.5) * sw * 2, y, b.z + Math.cos(t * 0.6 + i * 2) * sw * 0.5, k < 0.62 ? 0.036 * smooth(0, 0.1, k) : 0);
         const born = k > 0.62 ? smooth(0.62, 0.68, k) * (1 - smooth(0.93, 1, k)) : 0, a = r[3] * 6.283;
         const d = L.dew[i % 4], wet = i % 3 === 0, rr = d.s * 0.6 * Math.sqrt(r[2]), c = (t * 0.16 + r[1]) % 1;
-        if (wet) nit.put(i, d.x + Math.cos(a) * rr, d.y + d.s * 0.7 * (1 - c) * (1 - r[2] * 0.6), d.z + Math.sin(a) * rr, 0.013 * smooth(0, 0.15, c) * (1 - smooth(0.86, 1, c)));
-        else { const nx = b.x + Math.cos(a) * (b.s + 0.03), nz = b.z + Math.sin(a) * (b.s + 0.03); nit.put(i, nx, leafY(nx, nz) + 0.018, nz, 0.019 * born); }
+        if (wet) nit.put(i, d.x + Math.cos(a) * rr, d.y + d.s * 0.7 * (1 - c) * (1 - r[2] * 0.6), d.z + Math.sin(a) * rr, 0.024 * smooth(0, 0.15, c) * (1 - smooth(0.86, 1, c)));
+        else { const nx = b.x + Math.cos(a) * (b.s + 0.03), nz = b.z + Math.sin(a) * (b.s + 0.03); nit.put(i, nx, leafY(nx, nz) + 0.018, nz, 0.031 * born); }
       }
       gas.instanceMatrix.needsUpdate = nit.instanceMatrix.needsUpdate = true;
     }

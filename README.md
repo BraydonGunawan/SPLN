@@ -5,7 +5,7 @@ Open `index.html` in any modern browser. There is nothing to install or build.
 - `index.html`: all the words
 - `styles.css`: colors, type and layout
 - `scene.js`: the 3D model, made entirely from code
-- `main.js`: scrolling, charts and counters
+- `main.js`: page steps, charts and counters
 - `config.js`: add your team story and photos here. Empty items stay hidden.
 - `images/`, `fonts/`, `vendor/`: pictures of the model, the Mona Sans font, and two libraries (three.js and GSAP)
 
