@@ -31,7 +31,8 @@ var ask = (q.match(/[?&]view=(\w+)/) || [])[1] || '', place = (q.match(/[?&]at=(
 if (ask === 'light' || ask === 'full' || ask === 'auto') { if (save(ask) && saved() === ask) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} } else ask = saved();
 if (ask !== 'full') Eco.why = ask === 'light' ? 'chosen by hand' : ask === 'auto' ? 'ran slowly here before' : weak();
 Eco.lite = !!Eco.why; Eco.at = place;
-if (Eco.lite) root.className += ' lite';
+root.className += Eco.lite ? ' lite' : ' live'; // set before anything is drawn, so the first thing on screen is already the dark opening
+function plain() { root.className = ''; var i = document.querySelector('.flat-only'); if (i) i.src = i.getAttribute('data-src'); } // a file did not arrive: show the page as simple text and pictures
 
 /* Opens the other version at the same place on the page */
 Eco.go = function (v) {
@@ -71,6 +72,6 @@ if (!Eco.lite) files.forEach(function (f) { var l = document.createElement('link
 document.addEventListener('DOMContentLoaded', function () {
   var b = document.querySelectorAll('.swap');
   for (var i = 0; i < b.length; i++) { b[i].hidden = false; b[i].textContent = Eco.lite ? 'Switch to the full 3D version' : 'Slow computer? Use the light version'; b[i].onclick = function () { Eco.go(Eco.lite ? 'full' : 'light'); }; }
-  files.forEach(function (f, i) { var s = document.createElement('script'); s.src = f; s.async = false; if (!Eco.lite && i === files.length - 1) s.onload = watch; document.body.appendChild(s); });
+  files.forEach(function (f, i) { var s = document.createElement('script'); s.src = f; s.async = false; if (/three|gsap|scene|light|main/.test(f)) s.onerror = plain; if (!Eco.lite && i === files.length - 1) s.onload = watch; document.body.appendChild(s); });
 });
 })();

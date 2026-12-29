@@ -36,7 +36,7 @@ for (let n = 1; n <= 8; n++) {
   const names = document.createElement('div'); names.className = 'tags'; names.setAttribute('aria-hidden', 'true'); names.append(...tags);
   e.append(pic, lines, names, step, ...calls); rows.push(e); shots.push({ n, e, pic, lines, boxes: [step, ...calls].filter(b => b.dataset.mark), tags });
 }
-stage.textContent = ''; stage.append(...rows);
+stage.textContent = ''; stage.append(...rows); document.documentElement.classList.add('laid');
 $('.coins').closest('figure').querySelectorAll('small').forEach(s => { s.textContent = s.textContent.replace('flipping coins', 'faded coins'); });
 $$('img[data-light]').forEach(i => { i.src = i.dataset.light; });
 

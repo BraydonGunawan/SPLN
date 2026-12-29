@@ -23,7 +23,7 @@ let model = null;
 try {
   if (hasGsap && window.LeafScene) model = LeafScene.create(canvas, { small: upright() || matchMedia('(pointer: coarse)').matches, calm });
 } catch (e) { model = null; }
-if (!model && !lite && window.Eco) { Eco.go('auto'); return; } // no WebGL: the light version shows pictures instead
+if (!model && !lite && window.Eco && window.LeafScene && hasGsap) { Eco.go('auto'); return; } // no WebGL: the light version shows pictures instead
 
 if (model) {
   root.classList.add('live');
@@ -49,6 +49,7 @@ if (model) {
     tags.forEach(t => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; t.dir = (tall && t.el.dataset.pside) || t.el.dataset.side || 'above'; t.el.dataset.dir = t.dir; });
   };
   measure();
+  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('drawn')));
   new ResizeObserver(() => { if (!seen) return; measure(); if (prev) model.frame(prev); }).observe(stage); // redraw at once, so a resize never flashes empty
   if (document.fonts) document.fonts.ready.then(measure);
 
