@@ -64,6 +64,9 @@ if (model) {
   const room = () => Math.max(1, (long - H) / 8); // page length of one step
   const travel = () => room() * (tall ? 0.52 : 1); // under an upright model the next box comes in sooner
   const lerp3 = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+  // trip: a leap straight to a step that is not next door. pin: the step to keep showing while a link carries the page into or out of the diagram.
+  let trip = null, pin = null, pinned = 0;
+  const goal = () => pin === null ? clamp(scrollY / room(), 0, 8) : pin;
   let seen = true, slow = 0, frames = 0, prev = 0;
   new IntersectionObserver(es => { // off screen, the model rests and gives its memory back
     const on = es[es.length - 1].isIntersecting; if (on === seen) return; seen = on;
@@ -73,17 +76,28 @@ if (model) {
   gsap.ticker.add(time => {
     if (!seen || document.hidden) { prev = 0; return; }
     // Fast screens get every frame while you scroll or move the cursor, and 60 a second when nothing is happening
-    if (prev && time - prev < 0.0145 && performance.now() > busyTill && Math.abs(clamp(scrollY / room(), 0, 8) - drive.p) < 0.0004) return;
+    if (prev && time - prev < 0.0145 && performance.now() > busyTill && !trip && Math.abs(goal() - drive.p) < 0.0004) return;
     // The page position decides where we are; a little lag makes wheel clicks feel smooth. Any spot between two steps is a real view.
-    const want = clamp(scrollY / room(), 0, 8), dt = prev ? Math.min(0.1, time - prev) : 1;
+    if (pin !== null && !busy) {
+      if (scrollY > end() + H || scrollY < end() - 2) { pin = null; drive.p = goal(); }
+      else if (performance.now() - pinned > 1800) { pin = null; leap(8); } // stopped halfway: show the step that belongs here
+    }
+    const want = goal(), dt = prev ? Math.min(0.1, time - prev) : 1;
     drive.p += (want - drive.p) * (1 - Math.exp(-dt * 8)); if (Math.abs(want - drive.p) < 0.0004) drive.p = want;
     let s0 = drive.p;
     if (calm) s0 = Math.round(want); // reduced motion: cut between views, no flying camera
     // The camera lingers a touch at each step but never stops while you scroll
-    const cell = Math.min(7, Math.floor(s0)), part = s0 - cell, p = cell + part * 0.4 + part * part * (3 - 2 * part) * 0.6;
+    const cell = Math.min(7, Math.floor(s0)), part = s0 - cell; let p = cell + part * 0.4 + part * part * (3 - 2 * part) * 0.6, only = -1;
     if (!touched && !calm) { view.mx = Math.sin(time * 0.55) * 0.85; view.my = 0.5 + Math.sin(time * 0.37) * 0.3; }
     view.p = p;
-    model.frame(time);
+    if (trip) {
+      trip.k = Math.min(1, trip.k + dt / trip.time); const k = trip.k, way = Math.sign(trip.b - trip.a);
+      view.leap.f = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(2 - 2 * k, 3) / 2;
+      // The old words leave in the first part of the trip and the new ones arrive in the last; nothing in between is shown
+      if (k < 0.5) { only = Math.round(trip.a); s0 = trip.a + way * 0.9 * clamp(k / 0.32); } else { only = trip.b; s0 = trip.b - way * 0.9 * Math.pow(1 - clamp((k - 0.62) / 0.38), 3); }
+      if (k === 1) { view.leap = null; view.p = p = s0 = trip.b; }
+    }
+    model.frame(time); if (trip) p = model.world;
 
     // If the device is struggling, draw fewer pixels
     if (prev) { frames++; if (time - prev > 0.034) slow++; if (frames === 50) { if (slow > 25 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.75); model.resize(W, H, ratio); model.frame(time); } frames = slow = 0; } }
@@ -91,7 +105,7 @@ if (model) {
 
     // Labels follow the model
     for (const t of tags) {
-      const o = clamp(1 - (Math.abs(p - t.on) - 0.14) * 6);
+      const o = only >= 0 && t.on !== only ? 0 : clamp(1 - (Math.abs((only >= 0 ? s0 : p) - t.on) - 0.14) * 6);
       t.el.style.opacity = o; t.el.style.visibility = o > 0.01 ? 'visible' : 'hidden'; t.el.style.pointerEvents = o > 0.6 && t.el.dataset.step ? 'auto' : 'none';
       if (o <= 0.01 || !t.w) continue;
       const [x, y] = model.where(t.mark);
@@ -105,7 +119,7 @@ if (model) {
     // Lines from the text boxes
     for (const s of steps) {
       if (!s.mark) continue;
-      const o = s.w ? clamp(1 - (Math.abs(s0 - s.at) - 0.2) * 7) : 0;
+      const o = s.w && (only < 0 || s.at === only) ? clamp(1 - (Math.abs(s0 - s.at) - 0.2) * 7) : 0;
       s.line.style.opacity = s.dot.style.opacity = o;
       if (o <= 0.01) continue;
       const [x, y] = model.where(s.mark), slide = calm ? 0 : (s.at - s0) * travel();
@@ -114,6 +128,7 @@ if (model) {
       else { ax = s.side ? s.x : s.x + s.w; ay = s.y + slide + s.h / 2; bend = `L${ax + (s.side ? -30 : 30)} ${ay}`; }
       s.line.setAttribute('d', `M${ax} ${ay}${bend}L${x} ${y}`); s.dot.setAttribute('cx', x); s.dot.setAttribute('cy', y);
     }
+    if (trip && trip.k === 1) { trip = null; done(); }
     if (s0 === lastP) return;
     lastP = s0;
     const i = Math.min(7, Math.floor(p)), f = p - i;
@@ -123,13 +138,13 @@ if (model) {
     hero.style.opacity = h; foot.style.opacity = tall && !calm ? clamp(1 - s0 * 4.5) : h; hero.style.transform = foot.style.transform = `translateY(${up.toFixed(1)}px)`; hero.style.visibility = foot.style.visibility = h > 0.01 ? 'visible' : 'hidden';
     note.style.opacity = clamp((p - 0.7) * 4) * 0.75;
     for (const s of steps) {
-      const d = s0 - s.at, o = calm ? +(Math.abs(d) < 0.5) : tall ? clamp(1 - (d - 0.16) * 3.4) * +(d > -1) : clamp(1 - (Math.abs(d) - 0.55) * 4);
+      const d = s0 - s.at, o = only >= 0 && s.at !== only ? 0 : calm ? +(Math.abs(d) < 0.5) : tall ? clamp(1 - (d - 0.16) * 3.4) * +(d > -1) : clamp(1 - (Math.abs(d) - 0.55) * 4);
       s.el.style.visibility = o > 0.01 ? 'visible' : 'hidden';
       s.el.style.opacity = o; s.el.style.transform = calm ? 'none' : `translateY(${(-d * travel()).toFixed(1)}px)`;
       s.el.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
     }
     dots.classList.toggle('on', p > 0.6);
-    stepBtns.forEach((b, k) => { if (Math.round(p) === k + 1) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+    stepBtns.forEach((b, k) => { if ((trip ? trip.b : Math.round(p)) === k + 1) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     mark();
   });
 
@@ -142,12 +157,15 @@ if (model) {
   const jump = y => scrollTo({ top: y, behavior: 'instant' });
   const done = () => { slide = null; busy = false; ended = performance.now(); if (queued) { const d = queued; queued = 0; if (spot() < 7.99 || d < 0) move(d); } };
   const toStep = n => {
-    at = n = clamp(n, 0, 8); busy = true; began = performance.now(); queued = 0; if (slide) slide.kill();
+    at = n = clamp(n, 0, 8); busy = true; began = performance.now(); queued = 0; if (slide) slide.kill(); pin = null;
     const y = Math.round(n * room());
+    if (!calm && (trip || Math.abs(n - drive.p) > 1.05)) { jump(y); leap(n); return; }
     if (calm) { jump(y); setTimeout(done, 250); return; }
     const o = { y: scrollY }, far = Math.abs(y - o.y) / room();
     slide = gsap.to(o, { y, duration: Math.min(1.9, 0.75 + 0.25 * far), ease: 'power2.inOut', onUpdate: () => jump(o.y), onComplete: () => { jump(y); done(); } });
   };
+  // The diagram stays on screen for its whole stretch of page, so the page can move at once while the camera takes the short way
+  function leap(n) { model.leap(n); const a = view.leap.a; at = n; busy = true; began = performance.now(); trip = { a, b: n, k: 0, time: Math.min(a, n) < 1 || Math.max(a, n) > 7.05 ? 1.8 : 1.35 }; drive.p = n; }
   function move(dir) { const n = dir > 0 ? Math.floor(spot() + 0.02) + 1 : Math.ceil(spot() - 0.02) - 1; if (n >= 0 && n <= 8) toStep(n); }
 
   // Mouse wheels send separate clicks; trackpads send a burst that fades out. Each click or burst counts once.
@@ -201,12 +219,22 @@ if (model) {
   addEventListener('resize', () => { const real = innerWidth !== wide || Math.abs(innerHeight - high) > 120; wide = innerWidth; high = innerHeight; if (real && !busy && scrollY < end() + H * 0.5 && at < 8) jump(Math.round(at * room())); });
   grip();
 
-  var goTo = n => { if (scrollY <= end() + 1) toStep(n); else scrollTo({ top: Math.round(n * room()), behavior: calm ? 'auto' : 'smooth' }); };
+  // From further down the page: bring the diagram back already showing the right step
+  var goTo = n => {
+    if (scrollY <= end() + 1) return toStep(n);
+    if (calm) return jump(Math.round(n * room()));
+    if (slide) slide.kill(); if (trip) { trip = null; view.leap = null; }
+    busy = true; began = performance.now(); queued = 0; pin = drive.p = n; lastP = -1;
+    const o = { y: scrollY }, stop = () => { jump(Math.round(n * room())); pin = null; at = n; done(); };
+    slide = gsap.to(o, { y: end(), duration: Math.min(1.5, 0.7 + 0.12 * (o.y - end()) / H), ease: 'power2.inOut', onUpdate: () => jump(o.y), onComplete: stop });
+  };
+  // On the way down and out: keep the step on screen and skip the others
+  var leave = y => { if (calm || y <= end() || scrollY >= end() - 1) return; if (slide) slide.kill(); if (trip) { trip = null; view.leap = null; } slide = null; busy = false; queued = 0; pin = drive.p = Math.round(drive.p); pinned = performance.now(); jump(end()); };
 } else {
   var goTo = n => { const e = $(`.shot[data-n="${n}"]`); scrollTo(0, n && e ? Math.round(e.getBoundingClientRect().top + scrollY - Math.max(0, (innerHeight - e.offsetHeight) / 2)) : 0); };
 }
 if (window.Eco) Eco.back(goTo);
-const glide = y => scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' });
+const glide = y => { if (leave) leave(y); scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); };
 $$('[data-step]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); goTo(+b.dataset.step); }));
 $$('a[href^="#"]:not([data-step]):not(.skip)').forEach(a => a.addEventListener('click', e => {
   const t = $(a.getAttribute('href')); if (!t) return; e.preventDefault();

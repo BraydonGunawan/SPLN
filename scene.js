@@ -621,28 +621,44 @@ function create(canvas, opts) {
   };
   const LAST = 8;
   const A = { t: V(), dir: V() }, B = { t: V(), dir: V() }, eye = V(), LP = V(), DP = V(), q = V(), w = V(), hit = V();
-  const view = { p: 0, time: 0, mx: 0.35, my: 0.45 };
+  const view = { p: 0, time: 0, mx: 0.35, my: 0.45, leap: null };
+
+  // Where the camera is for any p, also between two steps
+  const pose = (p, out) => {
+    const i = Math.min(LAST - 1, Math.floor(p)), f = p - i; place(views[i], A); place(views[i + 1], B);
+    let d = Math.exp(mix(Math.log(A.d), Math.log(B.d), f)), ft = Math.abs(B.d - A.d) < 0.01 ? f : clamp((d - A.d) / (B.d - A.d));
+    if (i >= 2) { ft = f; d += Math.sin(f * Math.PI) * (i === LAST - 1 ? 5 : 0.55 * Math.min(A.d, B.d)); } // pull back a little between parts
+    out.t.copy(A.t).lerp(B.t, ft); out.dir.copy(A.dir).lerp(B.dir, f).normalize(); out.d = d; out.sx = mix(A.sx, B.sx, f); out.sy = mix(A.sy, B.sy, f); return out;
+  };
+  /* A leap goes from wherever the camera is now straight to step b, without the steps in between.
+     The surroundings (daylight, leaf, melting core) still change in their usual order, and the slow changes get most of the time. */
+  const cam = { t: V(), dir: V() }, goal = { t: V(), dir: V() }, KP = [0, 1, 2, 6.9, 8], KW = [0, 3, 4.5, 5.1, 7.6];
+  const along = (x, from, to) => { let i = 0; while (i < 3 && x > from[i + 1]) i++; return mix(to[i], to[i + 1], (x - from[i]) / (from[i + 1] - from[i])); };
+  let world = 0;
+  const leap = b => { view.leap = { a: world, b, f: 0, from: { t: cam.t.clone(), dir: cam.dir.clone(), d: cam.d, sx: cam.sx, sy: cam.sy } }; };
   let lx = 0.35, ly = 0.45, lastT = null, beat = 0;
 
   function frame(now) {
     const dt = lastT === null ? 0 : Math.min(0.05, now - lastT); lastT = now;
     if (!calm) view.time += dt;
-    const t = view.time, p = clamp(view.p, 0, LAST), P = portrait;
+    const t = view.time, P = portrait, J = view.leap;
+    const p = world = J ? along(mix(along(J.a, KP, KW), along(J.b, KP, KW), J.f), KW, KP) : clamp(view.p, 0, LAST);
+    const low = J ? Math.min(J.a, J.b) : 9, pg = J && Math.max(J.a, J.b) > 7.9 && low < 1.2 && p < 7.95 ? Math.min(p, low) : p; // the granule stays closed on a trip between its outside and the leaf
     const e = calm || !dt ? 1 : 1 - Math.exp(-dt * 7);
     lx += (view.mx - lx) * e; ly += (view.my - ly) * e;
-    const dawn = smooth(0.1, 0.85, p), inn = smooth(1.2, 1.9, p), onLeaf = smooth(7.35, 7.9, p);
+    const dawn = smooth(0.1, 0.85, p), inn = smooth(1.2, 1.9, pg), onLeaf = smooth(7.35, 7.9, p);
 
     // The granule, and the factory inside it
     G.copy(L.G0).lerp(L.G1, smooth(0.1, 1, p)); if (!calm) G.y += Math.sin(t * 0.8) * 0.03 * (1 - inn);
     gran.root.position.copy(G); gran.root.visible = p < 7.95;
     gran.root.rotation.set(0.06, mix(-0.12 + lx * 0.22, 0.05, dawn) + (calm ? 0 : Math.sin(t * 0.25) * 0.05 * (1 - inn)), mix(0.1, 0, dawn));
     gran.root.updateMatrixWorld();
-    const top = mix(1.02, FLOOR, smooth(1.15, 1.85, p));
+    const top = mix(1.02, FLOOR, smooth(1.15, 1.85, pg));
     cutLocal.constant = top; cut.copy(cutLocal).applyMatrix4(gran.root.matrixWorld);
-    cap.visible = p > 1.15; if (cap.visible) setCap(top);
-    fac.g.visible = p > 1.1 && gran.root.visible;
+    cap.visible = pg > 1.15; if (cap.visible) setCap(top);
+    fac.g.visible = pg > 1.1 && gran.root.visible;
     if (fac.g.visible) {
-      fac.outlet.visible = p > 1.8; fac.fan.rotation.y = -t * 3.2; fac.flows.forEach(m => { m.uniforms.uT.value = t; });
+      fac.outlet.visible = pg > 1.8; fac.fan.rotation.y = -t * 3.2; fac.flows.forEach(m => { m.uniforms.uT.value = t; });
       for (let i = 0; i < NI; i++) { // polluted air drifts in and is drawn down into the fan
         const r = R1[i], k = (t * 0.16 + r[0]) % 1, a = r[1] * 6.283 + k * 2.4, pull = 1 - k, sp = 0.11 + 0.32 * pull * pull * (0.5 + r[2]);
         smoke.put(i, SPOT.intake.x + Math.cos(a) * sp + 0.24 * pull * pull, 0.5 + 0.52 * pull * (0.6 + r[3] * 0.7), SPOT.intake.z + Math.sin(a) * sp + 0.22 * pull * pull, 0.021 * smooth(0, 0.15, k) * (1 - smooth(0.93, 1, k)));
@@ -685,17 +701,18 @@ function create(canvas, opts) {
     sunBeam.material.uniforms.uO.value = rise * mix(0.8, 0.95, inn) * (1 - smooth(2.9, 3.6, p) * 0.75);
 
     // Camera
-    const i = Math.min(LAST - 1, Math.floor(p)), f = p - i;
-    place(views[i], A); place(views[i + 1], B);
-    let d = Math.exp(mix(Math.log(A.d), Math.log(B.d), f));
-    let ft = Math.abs(B.d - A.d) < 0.01 ? f : clamp((d - A.d) / (B.d - A.d));
-    if (i >= 2) { ft = f; d += Math.sin(f * Math.PI) * (i === LAST - 1 ? 5 : 0.55 * Math.min(A.d, B.d)); } // pull back a little between parts
-    tgt.copy(A.t).lerp(B.t, ft); eye.copy(A.dir).lerp(B.dir, f).normalize();
+    if (J) {
+      const S = J.from, f = J.f, g = pose(J.b, goal), far = Math.max(J.a, J.b) > 7.05, zoom = !far && Math.min(J.a, J.b) < 2 && Math.abs(g.d - S.d) > 0.01;
+      cam.d = Math.exp(mix(Math.log(S.d), Math.log(g.d), f));
+      cam.t.copy(S.t).lerp(g.t, zoom ? clamp((cam.d - S.d) / (g.d - S.d)) : f); cam.dir.copy(S.dir).lerp(g.dir, f).normalize(); cam.sx = mix(S.sx, g.sx, f); cam.sy = mix(S.sy, g.sy, f);
+      if (!zoom) cam.d += Math.sin(f * Math.PI) * (far ? 5 : 0.55 * Math.min(S.d, g.d));
+    } else pose(p, cam);
+    const d = cam.d; tgt.copy(cam.t); eye.copy(cam.dir);
     const sway = mix(0.05, 0.17, dawn);
     eye.applyAxisAngle(V(0, 1, 0), lx * sway * dawn); eye.y += ly * sway * 0.4 * dawn;
     camera.position.copy(tgt).addScaledVector(eye, d); camera.lookAt(tgt);
     camera.aspect = W / H; camera.near = d * 0.06; camera.far = d + 60;
-    camera.setViewOffset(W, H, -mix(A.sx, B.sx, f) * W, -mix(A.sy, B.sy, f) * H, W, H);
+    camera.setViewOffset(W, H, -cam.sx * W, -cam.sy * H, W, H);
     camera.updateMatrixWorld();
     sun.halo.quaternion.copy(camera.quaternion);
 
@@ -732,7 +749,7 @@ function create(canvas, opts) {
   const where = name => { const v = marks[name]().project(camera); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
   // Off screen, give the picture and shadow memory back
   function sleep() { renderer.setSize(1, 1, false); [spot, day].forEach(l => { if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }); }
-  return { view, frame, resize, sleep, where, renderer, scene, camera };
+  return { view, frame, leap, get world() { return world; }, resize, sleep, where, renderer, scene, camera };
 }
 
 window.LeafScene = { create, buildGranule, studio, kit: { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, grains, join, ico, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } };
