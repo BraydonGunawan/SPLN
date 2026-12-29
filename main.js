@@ -88,7 +88,7 @@ if (model) {
       const [x, y] = model.where(t.mark);
       let tx = x, ty = y;
       if (t.dir === 'above') ty = y - t.h - 40; else if (t.dir === 'below') ty = y + 40; else { tx = t.dir === 'left' ? x - t.w - 44 : x + 44; ty = y - t.h / 2; }
-      ty = Math.max(ty, 58);
+      ty = Math.max(ty, 98);
       const over = Math.max(0, tx + t.w + 12 - W);
       t.el.style.transform = `translate(${(tx - over).toFixed(1)}px,${ty.toFixed(1)}px)`;
       t.el.style.setProperty('--shift', over + 'px');
@@ -121,7 +121,7 @@ if (model) {
     }
     dots.classList.toggle('on', p > 0.6);
     stepBtns.forEach((b, k) => { if (Math.round(p) === k + 1) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-    tone();
+    mark();
   });
 
   window.leafDrive = drive;
@@ -137,21 +137,15 @@ $$('a[href^="#"]:not([data-step]):not(.skip)').forEach(a => a.addEventListener('
   if (a.dataset.home !== undefined) goTo(0); else glide(Math.round(t.getBoundingClientRect().top + scrollY));
 }));
 
-/* ---------- Top bar: always there, in the color of what is underneath, with the current section marked ---------- */
-const bar = $('.bar'), zones = $$('main > section, footer'), links = $$('.bar [data-zone]');
-function tone() {
-  let t = 'light', now = '';
-  for (const z of zones) {
-    const b = z.getBoundingClientRect();
-    if (b.top <= 36 && b.bottom > 36) t = z === track ? ((model ? leafDrive.p < 0.45 : scrollY < innerHeight * 0.6) ? 'dark' : 'light') : z.dataset.tone || 'light';
-    if (b.top <= innerHeight * 0.45) now = z === track ? ((model ? leafDrive.p < 0.5 : scrollY < innerHeight * 0.6) ? 'home' : 'model') : z.dataset.group || z.id || now;
-  }
-  bar.classList.toggle('solid', scrollY > 24);
-  if (bar.dataset.tone !== t) bar.dataset.tone = t;
+/* ---------- Top bar: marks the section you are in ---------- */
+const zones = $$('main > section, footer'), links = $$('.bar [data-zone]');
+function mark() {
+  let now = '';
+  for (const z of zones) if (z.getBoundingClientRect().top <= innerHeight * 0.45) now = z === track ? ((model ? leafDrive.p < 0.5 : scrollY < innerHeight * 0.6) ? 'home' : 'model') : z.dataset.group || z.id || now;
   links.forEach(a => { if (a.dataset.zone === now) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
 }
-addEventListener('scroll', tone, { passive: true });
-tone();
+addEventListener('scroll', mark, { passive: true });
+mark();
 
 const NS = 'http://www.w3.org/2000/svg';
 const make = (n, a, parent) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (parent) parent.append(e); return e; };
