@@ -6,7 +6,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const root = document.documentElement;
 const hasGsap = !!(window.gsap && window.ScrollTrigger);
-if (hasGsap) { gsap.registerPlugin(ScrollTrigger); ScrollTrigger.config({ ignoreMobileResize: true }); }
+if (hasGsap) { gsap.registerPlugin(ScrollTrigger); ScrollTrigger.config({ ignoreMobileResize: true }); gsap.ticker.lagSmoothing(0); }
 
 /* ---------- Your story and photos, from config.js ---------- */
 if (typeof STORY === 'string' && STORY) { $('#team-story').textContent = STORY; $('#team-story').hidden = false; }
@@ -28,7 +28,7 @@ if (model) {
 
   // Each stop gets a pause to read, then the camera travels to the next one
   const tl = gsap.timeline({ paused: true }); stops = [0]; let at = 0.12;
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 8; i++) {
     tl.to(drive, { p: i, duration: 1, ease: i === 1 ? 'power1.inOut' : 'power2.inOut' }, at);
     stops.push(at + 1 + 0.25); at += 1 + 0.6;
   }
@@ -37,15 +37,22 @@ if (model) {
   trip = ScrollTrigger.create({ trigger: track, start: 'top top', end: 'bottom bottom', animation: tl, scrub: calm ? true : 0.7 });
 
   const night = [14, 32, 24], sky = [219, 232, 234];
-  const tones = [night, sky, [243, 205, 98], sky, sky, [211, 228, 214], [201, 221, 208]];
-  const steps = $$('.step').map(el => ({ el, at: +el.dataset.at }));
+  const tones = [night, sky, sky, sky, sky, sky, sky, sky, [211, 228, 214]];
+  const steps = $$('.step').map(el => ({ el, at: +el.dataset.at, mark: el.dataset.mark })).concat($$('.call').map(el => ({ el, at: +el.dataset.on, mark: el.dataset.mark, side: 1 })));
   const tags = $$('.tag').map(el => ({ el, on: +el.dataset.on, mark: el.dataset.mark, w: 0, h: 0 }));
-  const hero = $('.hero'), foot = $('.hero-foot'), veil = $('.veil'), note = $('.note'), dots = $('.steps'), stepBtns = $$('.steps button');
-  let W = 0, H = 0, tall = false, ratio = Math.min(devicePixelRatio || 1, 2);
+  // One line per text box, drawn from the box to the part it describes
+  const NSV = 'http://www.w3.org/2000/svg', svg = $('.lines');
+  steps.forEach(s => {
+    if (!s.mark) return;
+    s.line = document.createElementNS(NSV, 'path'); s.dot = document.createElementNS(NSV, 'circle'); s.dot.setAttribute('r', 5); svg.append(s.line, s.dot);
+  });
+  const hero = $('.hero'), foot = $('.hero-foot'), note = $('.note'), dots = $('.steps'), stepBtns = $$('.steps button');
+  let W = 0, H = 0, tall = false, ratio = Math.min(devicePixelRatio || 1, 2), lastP = -1;
 
   const measure = () => {
-    W = stage.clientWidth; H = stage.clientHeight; tall = W / H < 0.85 || W <= 800;
-    model.resize(W, H, ratio);
+    W = stage.clientWidth; H = stage.clientHeight; tall = W / H < 0.85;
+    model.resize(W, H, ratio); lastP = -1;
+    steps.forEach(s => { s.x = s.el.offsetLeft; s.w = s.el.offsetWidth; s.h = s.el.offsetHeight; s.y = s.el.offsetTop - (tall ? 0 : s.h / 2); });
     tags.forEach(t => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; t.dir = (tall && t.el.dataset.pside) || t.el.dataset.side || 'above'; t.el.dataset.dir = t.dir; });
   };
   measure();
@@ -59,7 +66,7 @@ if (model) {
   addEventListener('pointerdown', aim, { passive: true });
 
   const lerp3 = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
-  let seen = true, slow = 0, frames = 0, prev = 0, lastP = -1;
+  let seen = true, slow = 0, frames = 0, prev = 0;
   new IntersectionObserver(es => { seen = es[0].isIntersecting; }).observe(track);
 
   gsap.ticker.add(time => {
@@ -78,7 +85,7 @@ if (model) {
     for (const t of tags) {
       const o = clamp(1 - (Math.abs(p - t.on) - 0.08) * 6);
       t.el.style.opacity = o; t.el.style.visibility = o > 0.01 ? 'visible' : 'hidden'; t.el.style.pointerEvents = o > 0.6 && t.el.dataset.step ? 'auto' : 'none';
-      if (o <= 0.01) continue;
+      if (o <= 0.01 || !t.w) continue;
       const [x, y] = model.where(t.mark);
       let tx = x, ty = y;
       if (t.dir === 'above') ty = y - t.h - 40; else if (t.dir === 'below') ty = y + 40; else { tx = t.dir === 'left' ? x - t.w - 44 : x + 44; ty = y - t.h / 2; }
@@ -87,21 +94,33 @@ if (model) {
       t.el.style.transform = `translate(${(tx - over).toFixed(1)}px,${ty.toFixed(1)}px)`;
       t.el.style.setProperty('--shift', over + 'px');
     }
+    // Lines from the text boxes
+    for (const s of steps) {
+      if (!s.mark) continue;
+      const o = s.w ? clamp(1 - (Math.abs(p - s.at) - 0.06) * 6) : 0;
+      s.line.style.opacity = s.dot.style.opacity = o;
+      if (o <= 0.01) continue;
+      const [x, y] = model.where(s.mark), slide = calm ? 0 : (s.at - p) * 90;
+      let ax, ay, bend;
+      if (tall) { ax = clamp(x, s.x + 24, s.x + s.w - 24); ay = s.y + slide; bend = `L${ax} ${ay - 22}`; }
+      else { ax = s.side ? s.x : s.x + s.w; ay = s.y + slide + s.h / 2; bend = `L${ax + (s.side ? -30 : 30)} ${ay}`; }
+      s.line.setAttribute('d', `M${ax} ${ay}${bend}L${x} ${y}`); s.dot.setAttribute('cx', x); s.dot.setAttribute('cy', y);
+    }
     if (p === lastP) return;
     lastP = p;
-    const i = Math.min(5, Math.floor(p)), f = p - i;
+    const i = Math.min(7, Math.floor(p)), f = p - i;
     stage.style.setProperty('--stage', `rgb(${lerp3(tones[i], tones[i + 1], f)})`);
     const h = clamp(1 - p * 3.2);
-    hero.style.opacity = h; hero.style.transform = `translateY(${-p * 34}vh)`;
-    foot.style.opacity = h; foot.style.visibility = h > 0.01 ? 'visible' : 'hidden';
-    veil.style.opacity = clamp((p - 1.35) * 2.5);
+    hero.style.opacity = h; hero.style.transform = `translateY(${-p * 90}vh)`;
+    foot.style.opacity = h; foot.style.transform = tall ? `translateY(${p * 60}vh)` : `translateX(${-p * 60}vw)`; foot.style.visibility = h > 0.01 ? 'visible' : 'hidden';
     note.style.opacity = clamp((p - 0.7) * 4) * 0.75;
     for (const s of steps) {
       const d = p - s.at, o = clamp(1 - (Math.abs(d) - 0.06) * 3.6);
-      s.el.style.opacity = o; s.el.style.transform = calm ? 'none' : `translateY(${(-d * 70).toFixed(1)}px)`;
+      s.el.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+      s.el.style.opacity = o; s.el.style.transform = calm ? 'none' : `translateY(${(-d * 90).toFixed(1)}px)`;
       s.el.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
     }
-    dots.classList.toggle('on', p > 0.75);
+    dots.classList.toggle('on', p > 0.6);
     stepBtns.forEach((b, k) => { if (Math.round(p) === k + 1) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     tone();
   });
@@ -125,6 +144,7 @@ const bar = $('.bar'), zones = $$('main > section, footer');
 function tone() {
   let t = 'light';
   for (const z of zones) { const r = z.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) { t = z === track ? ((model ? leafDrive.p < 0.45 : scrollY < innerHeight * 0.6) ? 'dark' : 'light') : z.dataset.tone || 'light'; break; } }
+  bar.classList.toggle('plate', !!model && leafDrive.p > 1.5 && track.getBoundingClientRect().bottom > innerHeight * 0.9);
   if (bar.dataset.tone !== t) bar.dataset.tone = t;
 }
 let was = scrollY;

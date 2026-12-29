@@ -34,60 +34,76 @@
       <h1>Sunlight-powered <span>leaf nitrogen</span></h1>
     </div>
     <canvas id="scene" aria-hidden="true"></canvas>
-    <div class="veil" aria-hidden="true"></div>
     <div class="hero-foot">
       <p>A dry granule for the spray tank, designed to feed crops by turning air pollution into plant food.</p>
       <button class="btn" type="button" data-step="1">See how it works</button>
     </div>
 
-    <img class="flat-only" src="images/diagram.webp" width="1600" height="900" alt="Diagram: the sun shines on a crop leaf. Granules drop into a spray tank, and nozzles spray the mix onto the leaf.">
+    <img class="flat-only" src="images/diagram.webp" width="1600" height="900" alt="A granule cut open. Inside is a tiny factory with solar panels, an air intake, a tank, a silo and three drums. The sun shines in from the corner.">
 
-    <article class="step wide" data-at="1">
-      <h2>From a dry bag to the leaf</h2>
-      <p>The granule rides in the spray tank farmers already fill. On the leaf, daylight takes over.</p>
-    </article>
-    <article class="step" data-at="2">
-      <h2>The sun</h2>
-      <p>Daylight is the power source. It switches on a photocatalyst, a mineral that drives a reaction when light hits it.</p>
-      <p>Common versions need ultraviolet light. Ours is meant to use a type that also works in visible daylight.</p>
-    </article>
-    <article class="step" data-at="3">
+    <svg class="lines" aria-hidden="true"></svg>
+
+    <article class="step box" data-at="1" data-mark="whole">
       <h2>The granule</h2>
-      <p>A white core of ammonium sulfate, a green layer of manganese, molybdenum and zinc, and a yellow coat of titanium dioxide.</p>
-      <p>It is meant to replace a bag many growers already buy: ammonium sulfate, which stops hard water from weakening herbicide.</p>
+      <p>This dry grain goes in the spray tank farmers already fill. It has three parts, and each one has a job.</p>
     </article>
-    <article class="step" data-at="4">
-      <h2>The spray tank</h2>
-      <p>Pour the granules into the water, stir, then add herbicide as usual. The core dissolves and the mineral grains spread through the tank.</p>
-      <p>No new equipment. No extra trip across the field.</p>
+    <div class="call box" data-on="1" data-mark="core" style="--y:36%"><h3>White core</h3><p>Ammonium sulfate. It dissolves in the spray tank and adds some nitrogen and sulfur.</p></div>
+    <div class="call box" data-on="1" data-mark="micro" style="--y:58%"><h3>Green layer</h3><p>Manganese, molybdenum and zinc, plus a dispersant that keeps the grains from clumping.</p></div>
+    <div class="call box" data-on="1" data-mark="coat" style="--y:79%"><h3>Yellow coat</h3><p>Titanium dioxide made to react in daylight.</p></div>
+
+    <article class="step box" data-at="2">
+      <h2>Inside, think of a tiny factory</h2>
+      <p>Sunlight and polluted air go in. Plant food comes out.</p>
+      <p>This is a picture of the idea, not what a microscope would show. Every machine stands for something real.</p>
     </article>
-    <article class="step" data-at="5">
-      <h2>The leaf</h2>
-      <p>The grains land on the leaf and stay there. In daylight they turn nitrogen oxides, a common air pollutant, into nitrate.</p>
-      <p>Nitrate is a form of nitrogen that plants can use.</p>
+    <article class="step box" data-at="3" data-mark="panelsAt">
+      <h2>Solar panels</h2>
+      <p class="role">In real life: the yellow coat</p>
+      <p>Titanium dioxide catches daylight, a bit like a solar panel. It doesn’t make electricity. The energy drives a reaction on its surface.</p>
     </article>
-    <article class="step" data-at="6">
-      <h2>The dew</h2>
-      <p>Dew dissolves the nitrate and the leaf absorbs it. Molybdenum from the granule helps the plant put it to use.</p>
-      <p>This chemistry is published science. Our granule still has to be tested.</p>
+    <article class="step box" data-at="4" data-mark="intakeAt">
+      <h2>Air intake</h2>
+      <p class="role">In real life: air touching the coat</p>
+      <p>Nitrogen oxides are a common air pollutant. When they touch the lit surface, they turn into nitrate, a form of nitrogen plants can use.</p>
+    </article>
+    <article class="step box" data-at="5" data-mark="tankAt">
+      <h2>Storage tank</h2>
+      <p class="role">In real life: dew on the leaf</p>
+      <p>The new nitrate dissolves in water and collects here. On a crop, that water is dew, and the leaf drinks from it.</p>
+    </article>
+    <article class="step box" data-at="6" data-mark="siloAt">
+      <h2>Silo</h2>
+      <p class="role">In real life: the white core</p>
+      <p>It holds ammonium sulfate, which many growers already buy. It stops hard water from weakening their herbicide.</p>
+    </article>
+    <article class="step box" data-at="7" data-mark="drumsAt">
+      <h2>Mineral drums</h2>
+      <p class="role">In real life: the green layer</p>
+      <p>Small amounts of manganese, molybdenum and zinc. Plants need molybdenum to put nitrate to use.</p>
+    </article>
+    <article class="step box" data-at="8" data-mark="leafAt">
+      <h2>On a real leaf</h2>
+      <p>Many grains sit on the leaf after spraying. They are designed to make nitrate in daylight, right where the plant can take it in.</p>
+      <p>The chemistry is published science. Our granule still has to be tested.</p>
     </article>
 
     <div class="tags" aria-hidden="true">
-      <button tabindex="-1" type="button" class="tag" data-mark="sun" data-on="1" data-step="2" data-side="left" data-pside="below">Sun</button>
-      <button tabindex="-1" type="button" class="tag" data-mark="granule" data-on="1" data-step="3">Granule</button>
-      <button tabindex="-1" type="button" class="tag" data-mark="tank" data-on="1" data-step="4" data-side="right" data-pside="left">Spray tank</button>
-      <button tabindex="-1" type="button" class="tag" data-mark="leaf" data-on="1" data-step="5" data-side="below" data-pside="above">Leaf</button>
-      <span class="tag" data-mark="coat" data-on="3" data-pside="below"><b>Photocatalyst</b>Reacts in daylight</span>
-      <span class="tag" data-mark="micro" data-on="3" data-pside="below"><b>Micronutrients</b>Manganese, molybdenum, zinc</span>
-      <span class="tag" data-mark="core" data-on="3"><b>Ammonium sulfate</b>Conditions the water, feeds the leaf</span>
-      <span class="tag" data-mark="nox" data-on="5"><b>Nitrogen oxides</b>From traffic, soil and industry</span>
-      <span class="tag" data-mark="grain" data-on="5" data-side="below"><b>Photocatalyst grain</b></span>
-      <span class="tag" data-mark="drop" data-on="6"><b>Dew drop</b>Nitrate dissolves here</span>
-      <span class="tag" data-mark="vein" data-on="6" data-side="below"><b>Leaf surface</b>Takes the nitrate in</span>
+      <span class="tag" data-mark="sun" data-on="2" data-side="below">Sun</span>
+      <button tabindex="-1" type="button" class="tag" data-mark="panels" data-on="2" data-step="3" data-side="below">Solar panels</button>
+      <button tabindex="-1" type="button" class="tag" data-mark="intake" data-on="2" data-step="4">Air intake</button>
+      <button tabindex="-1" type="button" class="tag" data-mark="tank" data-on="2" data-step="5" data-side="left">Tank</button>
+      <button tabindex="-1" type="button" class="tag" data-mark="silo" data-on="2" data-step="6">Silo</button>
+      <button tabindex="-1" type="button" class="tag" data-mark="drums" data-on="2" data-step="7" data-side="left">Minerals</button>
+      <span class="tag tall" data-mark="core" data-on="1">White core</span>
+      <span class="tag tall" data-mark="micro" data-on="1" data-side="below">Green layer</span>
+      <span class="tag tall" data-mark="coat" data-on="1" data-side="below">Yellow coat</span>
+      <span class="tag" data-mark="nox" data-on="8">Nitrogen oxides</span>
+      <span class="tag" data-mark="grain" data-on="8" data-side="below">Granule coating</span>
+      <span class="tag" data-mark="drop" data-on="8" data-side="below" data-pside="above">Dew</span>
     </div>
 
     <nav class="steps" aria-label="Parts of the model">
-      <button type="button" data-step="1">Overview</button><button type="button" data-step="2">Sun</button><button type="button" data-step="3">Granule</button><button type="button" data-step="4">Tank</button><button type="button" data-step="5">Leaf</button><button type="button" data-step="6">Dew</button>
+      <button type="button" data-step="1">Granule</button><button type="button" data-step="2">Factory</button><button type="button" data-step="3">Panels</button><button type="button" data-step="4">Air</button><button type="button" data-step="5">Tank</button><button type="button" data-step="6">Silo</button><button type="button" data-step="7">Minerals</button><button type="button" data-step="8">Leaf</button>
     </nav>
     <p class="note">Illustration, not to scale</p>
   </div>
@@ -156,7 +172,7 @@
   <img src="images/granules.webp" width="2000" height="1250" alt="Close view of a pile of pale yellow granules. One is cut open to show a green layer and a white core." loading="lazy">
   <div>
     <h2>One dry bag, two jobs</h2>
-    <p>Similar leaf products we found online are sold as liquids. Ours would ship dry, stack in a container, and also do the work of the water conditioner farmers add today.</p>
+    <p>Farmers would pour it into the spray water, stir, and add herbicide as usual. No new equipment, no extra trip across the field, and no liquid to ship or freeze.</p>
   </div>
 </section>
 
