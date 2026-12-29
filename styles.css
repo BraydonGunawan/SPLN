@@ -171,8 +171,9 @@ h1 span { display: block; }
 .halves.still .open { background: var(--night) url(images/prove.webp) left bottom / cover; }
 .halves:not(.live3d) .chips { inset: auto 0 24px 50%; padding: 0 24px; display: flex; flex-wrap: wrap; gap: 8px; }
 .halves:not(.live3d) .chip { position: static; } .halves:not(.live3d) .chip[data-half="0"], .halves:not(.live3d) .chip::before, .halves:not(.live3d) .chip::after { display: none; }
-.limits { background: var(--page); padding: clamp(80px, 13vh, 140px) var(--pad); display: grid; grid-template-columns: 1fr 1fr; }
-.limits ul { display: grid; gap: 22px; max-width: 34em; font-size: clamp(1.125rem, 1.45vw, 1.3125rem); line-height: 1.4; }
+.limits { background: var(--page); padding: clamp(88px, 15vh, 160px) var(--pad); display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
+.limits h2 { max-width: 7em; }
+.limits ul { display: grid; gap: clamp(22px, 3.6vh, 34px); max-width: 27em; font-size: clamp(1.1875rem, 1.75vw, 1.625rem); line-height: 1.32; letter-spacing: -0.012em; text-wrap: pretty; }
 
 .home { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; background: #e9b23f; padding: clamp(120px, 19vh, 210px) var(--pad) 48px; }
 .home img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 8%; transform-origin: 70% 90%; animation: near 16s ease-in-out infinite alternate; }
