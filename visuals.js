@@ -31,7 +31,7 @@ function live(cv, setup, draw, still = 5) {
 const sheet = (w, h, r, paint) => { const c = document.createElement('canvas'); c.width = Math.ceil(w * r); c.height = Math.ceil(h * r); const g = c.getContext('2d'); g.scale(r, r); paint(g); return c; };
 const ball = (hi, mid, lo) => sheet(64, 64, 1, g => { const f = g.createRadialGradient(24, 21, 2, 32, 32, 31); f.addColorStop(0, hi); f.addColorStop(0.42, mid); f.addColorStop(1, lo); g.fillStyle = f; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill(); });
 const S = {
-  n: ball('#8fa9f2', '#3259c6', '#1a3384'), o: ball('#ff9d8e', '#d4402f', '#8a2015'), grain: ball('#fdf3bf', '#ecca5c', '#b98f25'), mo: ball('#e6dbff', '#a88ee0', '#6b519f'),
+  n: ball('#8fa9f2', '#3259c6', '#1a3384'), o: ball('#ff9d8e', '#d4402f', '#8a2015'), grain: ball('#fdf3bf', '#ecca5c', '#b98f25'),
   leaf: ball('#58ab74', '#1f6b3a', '#0f4223'), sprout: ball('#cbeab4', '#86bf72', '#538a45')
 };
 const dot = (c, s, x, y, r) => c.drawImage(s, x - r, y - r, r * 2, r * 2);
@@ -46,6 +46,17 @@ const lump = r => { // one yellow granule, seen from the side
   bits.sort((p, q) => Math.hypot(q[0], q[1]) - Math.hypot(p[0], p[1]));
   return sheet(r * 2.4, r * 2.4, 2, g => { g.translate(r * 1.2, r * 1.2); g.fillStyle = '#c49b32'; g.beginPath(); g.arc(0, 0, r * 0.86, 0, 7); g.fill(); bits.forEach(b => dot(g, S.grain, b[0], b[1], b[2])); });
 };
+
+/* Something you can drag from side to side (0 to 1). When you let go it carries on from right there, picking up speed gently. */
+function glider(u, speed) {
+  let dir = 1, pace = 1;
+  return { get u() { return u; }, move(dt, held, to, go = 1) {
+    if (calm) return;
+    if (held) { const step = (clamp(to) - u) * (1 - Math.exp(-dt * 14)); u += step; if (Math.abs(step) > 0.0015) dir = Math.sign(step); pace = 0; return; }
+    pace += (go - pace) * (1 - Math.exp(-dt * 2.2)); u += dir * pace * speed * Math.sqrt(Math.max(u * (1 - u), 0.004)) * dt;
+    if (u >= 1) { u = 1; dir = -1; } else if (u <= 0) { u = 0; dir = 1; }
+  } };
+}
 
 /* ---------- Out of every $100: coins flip to gold ---------- */
 $$('.coins canvas').forEach((cv, which) => {
@@ -100,57 +111,45 @@ $$('.coins canvas').forEach((cv, which) => {
   });
 }
 
-/* ---------- What research shows: you hold the sun ---------- */
+/* ---------- What research shows: put the sun over the grain ---------- */
 {
-  const cv = $('#sunlab'), tally = $('#made'), caps = $$('.facts li'), shown = [-9, -9, -9, -9]; let leafPic, grains = [], gas = [], helpers = [], sx = 0, made = 0, clock = 0;
-  const tell = i => { if (clock - shown[i] < 2.2) return; shown[i] = clock; caps[i].classList.add('on'); setTimeout(() => caps[i].classList.remove('on'), 1100); };
-  let W0 = 0, H0 = 0; const top = x => H0 * 0.56 + Math.sin(x * 0.0052 + 0.8) * H0 * 0.03;
-  const enter = (m, first) => Object.assign(m, { k: 0, x: rnd() * W0, y: first ? rnd() * H0 * 0.45 : -20 - rnd() * 60, vx: (rnd() - 0.5) * 16, vy: 20 + rnd() * 16, a: rnd() * TAU, w: (rnd() - 0.5) * 2.4, age: 0 });
-  live(cv, (W, H, res) => {
-    W0 = W; H0 = H; sx = sx || W * 0.5; sd = 77;
-    const n = Math.max(3, Math.round(W / 165)); grains = Array.from({ length: n }, (_, i) => { const r = 19 + rnd() * 11, x = W * (i + 0.5) / n + (rnd() - 0.5) * W / n * 0.35; return { x, r, y: top(x) - r * 0.72, pic: lump(r), lit: 0, pop: 0 }; });
-    helpers = Array.from({ length: Math.max(3, Math.round(W / 190)) }, (_, i, l) => { const x = W * (i + 0.5) / Math.max(3, Math.round(W / 190)) + (rnd() - 0.5) * 40; return { x, y: top(x) + H * (0.2 + rnd() * 0.1), glow: 0 }; });
-    gas = Array.from({ length: Math.max(9, Math.round(W / 44)) }, () => enter({}, true));
-    leafPic = sheet(W, H, res, g => {
-      const path = off => { g.beginPath(); g.moveTo(-5, H + 5); for (let x = -5; x <= W + 12; x += 12) g.lineTo(x, top(x) + off); g.lineTo(W + 12, H + 5); g.closePath(); };
-      path(0); g.fillStyle = '#17462a'; g.fill(); g.save(); path(0); g.clip();
-      const cell = (x, y, w, h, col, bits) => { g.fillStyle = col; g.beginPath(); g.roundRect(x, y, w, h, Math.min(w, h) * 0.42); g.fill(); g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.roundRect(x + 3, y + 3, w * 0.32, h - 6, w * 0.15); g.fill(); for (let i = 0; i < bits; i++) { g.fillStyle = i % 3 ? '#8ecb62' : '#5fae4d'; g.beginPath(); g.ellipse(x + w * (0.22 + rnd() * 0.56), y + h * (0.1 + rnd() * 0.8), 4.6, 3, rnd() * 3, 0, 7); g.fill(); } };
-      for (let x = -20; x < W;) { const w = 40 + rnd() * 24; cell(x, top(x + w / 2) + 5, w - 3, 24, '#5aa152', 0); x += w; }
-      const hh = H * 0.21; for (let x = -10; x < W;) { const w = 27 + rnd() * 9; cell(x, top(x + w / 2) + 33 + rnd() * 5, w - 4, hh * (0.86 + rnd() * 0.16), rnd() > 0.5 ? '#2c7c41' : '#338a48', 7); x += w; }
-      for (let y = 0; y < 4; y++) for (let x = -10 + rnd() * 20; x < W;) { const w = 34 + rnd() * 26; cell(x, top(x) + 44 + hh + y * 42 + rnd() * 12, w, 28 + rnd() * 9, '#256c3a', 4); x += w + 8 + rnd() * 16; }
-      g.restore(); path(0); g.strokeStyle = '#c4e69a'; g.lineWidth = 4; g.stroke();
-    });
-  }, (c, W, H, t, dt, p) => {
-    clock = t; const want = p.on ? p.x : W * (0.5 + Math.sin(t * 0.42) * 0.34); sx += (want - sx) * (1 - Math.exp(-dt * 6)); const sy = H * 0.15, half = Math.max(80, W * 0.13);
-    const sky = c.createRadialGradient(sx, sy, 10, sx, sy, Math.max(W * 0.55, 380)); sky.addColorStop(0, '#5d8a4d'); sky.addColorStop(0.35, '#235239'); sky.addColorStop(1, '#0e2018'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
-    c.drawImage(leafPic, 0, 0, W, H);
-    // The beam, falling on the leaf and a little way into it
-    const beam = c.createLinearGradient(0, sy, 0, H * 0.86); beam.addColorStop(0, 'rgba(255,222,112,.62)'); beam.addColorStop(0.6, 'rgba(255,222,112,.26)'); beam.addColorStop(1, 'rgba(255,222,112,0)'); c.fillStyle = beam; c.beginPath(); c.moveTo(sx - 22, sy); c.lineTo(sx - half, H * 0.86); c.lineTo(sx + half, H * 0.86); c.lineTo(sx + 22, sy); c.fill();
-    const halo = c.createRadialGradient(sx, sy, 14, sx, sy, 88); halo.addColorStop(0, 'rgba(255,226,120,.85)'); halo.addColorStop(1, 'rgba(255,226,120,0)'); c.fillStyle = halo; c.fillRect(sx - 90, sy - 90, 180, 180); c.fillStyle = '#ffd95e'; c.beginPath(); c.arc(sx, sy, 27, 0, 7); c.fill(); c.fillStyle = '#fff0b0'; c.beginPath(); c.arc(sx - 5, sy - 6, 15, 0, 7); c.fill();
-    for (const h of helpers) {
-      h.glow = Math.max(0, h.glow - dt * 1.1); if (h.glow > 0) { const q = c.createRadialGradient(h.x, h.y, 4, h.x, h.y, 62); q.addColorStop(0, `rgba(205,240,140,${0.85 * h.glow})`); q.addColorStop(1, 'rgba(205,240,140,0)'); c.fillStyle = q; c.fillRect(h.x - 62, h.y - 62, 124, 124); }
-      dot(c, S.mo, h.x, h.y + Math.sin(t * 1.4 + h.x) * 3, 15 + h.glow * 3); c.fillStyle = '#21153f'; c.font = '700 12px "Mona Sans", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Mo', h.x, h.y + Math.sin(t * 1.4 + h.x) * 3 + 0.5);
+  const cv = $('#sunlab'), hexes = (a, b, f) => { const n = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), p = n(a), q = n(b); return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], f))).join()})`; };
+  const sun = glider(calm ? 0.5 : 0.2, 0.62), veins = [-0.62, -0.36, -0.12, 0.14, 0.38, 0.6].flatMap(x => [[x, -1], [x, 1]]);
+  let grain, r = 0, L = 0, B = 0, cx = 0, cy = 0, drops = [], due = 0, fed = 0, nextVein = 0;
+  const edge = (x, s) => s * B * 1.1 * Math.pow(Math.max(0, 1 - x * x), 0.8); // how far the leaf reaches at x
+  const end = ([x, s]) => { const ex = x + 0.2; return [ex * L, edge(ex, s) * 0.84]; };
+  const bend = ([x, s]) => [(x + 0.06) * L, edge(x + 0.1, s) * 0.5];
+  live(cv, (W, H) => { L = Math.min(W * 0.44, H * 1.25); B = Math.min(H * 0.23, L * 0.44); cx = W / 2; cy = H * 0.71; r = Math.min(H * 0.125, L * 0.2); sd = 77; grain = lump(r); drops = []; }, (c, W, H, t, dt, p) => {
+    sun.move(dt, p.on, (p.x / W - 0.08) / 0.84, 1 - 0.55 * fed); const sx = W * (0.08 + 0.84 * sun.u), sy = H * (0.2 - Math.sin(sun.u * Math.PI) * 0.03), half = Math.max(84, W * 0.13), gy = cy - r * 0.62;
+    const lit = smooth(half * 1.25, half * 0.45, Math.abs(cx - sx)); fed += (lit - fed) * (1 - Math.exp(-dt * (lit > fed ? 1.1 : 0.45)));
+    const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, hexes('#a9c3c8', '#bfe0ea', lit)); sky.addColorStop(1, hexes('#c4d5d3', '#fbf3d2', lit)); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    const halo = c.createRadialGradient(sx, sy, 20, sx, sy, H * 0.42); halo.addColorStop(0, 'rgba(255,226,120,.95)'); halo.addColorStop(1, 'rgba(255,226,120,0)'); c.fillStyle = halo; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(cx, cy); c.rotate(-0.045);
+    // One big leaf
+    const shape = (dy, k = 1) => { c.beginPath(); for (let i = 0; i <= 80; i++) { const x = -1 + i / 40; c.lineTo(x * L, edge(x, -1) * k + dy); } for (let i = 80; i >= 0; i--) { const x = -1 + i / 40; c.lineTo(x * L, edge(x, 1) * k + dy); } c.closePath(); };
+    c.fillStyle = 'rgba(16,35,26,.13)'; shape(H * 0.045); c.fill();
+    c.lineCap = 'round'; c.strokeStyle = hexes('#4f7c57', '#2f8a43', fed); c.lineWidth = Math.max(7, L * 0.024); c.beginPath(); c.moveTo(-L * 0.96, 0); c.quadraticCurveTo(-L * 1.1, 4, -L * 1.22, L * 0.07); c.stroke();
+    c.fillStyle = hexes('#5f8d68', '#4db255', fed); shape(0); c.fill();
+    c.save(); shape(0); c.clip(); c.fillStyle = hexes('#527f5c', '#3b9c4a', fed); c.fillRect(-L, 0, L * 2, B * 2); c.restore();
+    c.strokeStyle = hexes('#86ad8b', '#d6f09a', fed); c.lineWidth = Math.max(2, L * 0.007); veins.forEach(v => { const e = end(v), b = bend(v); c.beginPath(); c.moveTo(v[0] * L, 0); c.quadraticCurveTo(b[0], b[1], e[0], e[1]); c.stroke(); });
+    c.lineWidth = Math.max(4, L * 0.014); c.beginPath(); c.moveTo(-L * 0.97, 0); c.lineTo(L * 0.94, 0); c.stroke();
+    // Nitrate leaves the grain and spreads through the leaf
+    due -= dt * lit; if (due <= 0 && lit > 0.3) { due = 0.17; drops.push({ v: veins[nextVein = (nextVein + 5) % veins.length], a: 0 }); }
+    const size = clamp(L * 0.021, 5, 11); drops = drops.filter(d => (d.a += dt / 2.6) < 1);
+    for (const d of drops) {
+      const k = clamp(d.a / 0.45), f = clamp((d.a - 0.45) / 0.55), e = end(d.v), b = bend(d.v), g = 1 - f, x = f ? g * g * d.v[0] * L + 2 * g * f * b[0] + f * f * e[0] : d.v[0] * L * k, y = f ? 2 * g * f * b[1] + f * f * e[1] : 0, s = size * (1 - f * 0.55);
+      c.globalAlpha = 0.35 * (1 - f * f); c.fillStyle = '#fff3ae'; c.beginPath(); c.arc(x, y, s * 2, 0, 7); c.fill(); c.globalAlpha = 1 - f * f * f; dot(c, S.grain, x, y, s);
     }
-    for (const g of grains) {
-      const was = g.lit; g.lit = smooth(half * 0.86, half * 0.5, Math.abs(g.x - sx)); g.pop = Math.max(0, g.pop - dt * 2.4); if (g.lit > 0.5 && was <= 0.5) tell(1);
-      if (g.lit > 0) { const q = c.createRadialGradient(g.x, g.y, g.r * 0.6, g.x, g.y, g.r * (2 + g.pop)); q.addColorStop(0, `rgba(255,236,150,${0.75 * g.lit})`); q.addColorStop(1, 'rgba(255,236,150,0)'); c.fillStyle = q; c.fillRect(g.x - g.r * 3, g.y - g.r * 3, g.r * 6, g.r * 6); }
-      const s = g.r * 2.4 * (1 + g.pop * 0.08); c.drawImage(g.pic, g.x - s / 2, g.y - s / 2, s, s); if (g.lit < 1) { c.fillStyle = `rgba(12,32,22,${0.42 * (1 - g.lit)})`; c.beginPath(); c.arc(g.x, g.y, g.r * 1.02, 0, 7); c.fill(); }
-    }
-    for (const m of gas) {
-      m.a += m.w * dt; m.age += dt;
-      if (m.k === 0) { // nitrogen oxide in the air
-        let near = null, best = 1e9; for (const g of grains) { const q = Math.hypot(g.x - m.x, g.y - m.y) - g.lit * 60; if (q < best) { best = q; near = g; } }
-        const dx = near.x - m.x, dy = near.y - m.y, far = Math.hypot(dx, dy) || 1, pull = near.lit * 95 + 12; m.vx += (dx / far * pull + Math.sin(t * 1.3 + m.w * 9) * 20) * dt; m.vy += (dy / far * pull + 7) * dt;
-        const v = Math.hypot(m.vx, m.vy), max = 48 + near.lit * 50; if (v > max) { m.vx *= max / v; m.vy *= max / v; } m.x += m.vx * dt; m.y += m.vy * dt;
-        if (far < near.r + 10) { if (near.lit > 0.5) { m.k = 1; m.age = 0; m.g = near; near.pop = 1; made++; tally.textContent = made; tell(0); m.h = helpers.reduce((a, b) => Math.abs(a.x - m.x) < Math.abs(b.x - m.x) ? a : b); m.x0 = m.x; m.y0 = m.y; m.side = rnd() > 0.5 ? 1 : -1; } else { m.vx = -dx / far * 46; m.vy = -Math.abs(dy / far) * 52 - 12; } } // no light, no reaction: it bounces off
-        if (m.k === 0) { if (m.y > top(m.x) - 10) { m.y = top(m.x) - 10; m.vy = -26; } if (m.x < -30 || m.x > W + 30 || m.y < -90) enter(m); }
-        molecule(c, m.x, m.y, m.a, m.k ? 1.15 : 1, m.k ? 3 : 2);
-      } else { // nitrate slips off the grain, through the surface, and down to a helper
-        const e = clamp(m.age / 3.4), sxp = m.g.x + m.side * (m.g.r + 14), a = clamp(e / 0.28), b = clamp((e - 0.28) / 0.72), x = b ? mix(sxp, m.h.x, smooth(0, 1, b)) : mix(m.x0, sxp, a), y = b ? mix(top(sxp) - 6, m.h.y, b) + Math.sin(b * 9) * 4 : mix(m.y0, top(sxp) - 6, a * a);
-        if (b > 0.04) tell(2); if (e >= 1) { m.h.glow = 1; tell(3); enter(m); } else molecule(c, x, y, m.a, 1.15 - b * 0.25, 3);
-      }
-    }
-  }, 7);
+    c.globalAlpha = 1; c.restore();
+    // The beam and the sun
+    const low = cy + B * 0.75, beam = c.createLinearGradient(0, sy, 0, low); beam.addColorStop(0, 'rgba(255,221,96,.85)'); beam.addColorStop(0.65, 'rgba(255,226,120,.38)'); beam.addColorStop(1, 'rgba(255,226,120,0)'); c.fillStyle = beam; c.beginPath(); c.moveTo(sx - 30, sy); c.lineTo(sx - half, low); c.lineTo(sx + half, low); c.lineTo(sx + 30, sy); c.fill();
+    const R = clamp(H * 0.085, 30, 46); c.fillStyle = '#f9c93a'; c.beginPath(); c.arc(sx, sy, R, 0, 7); c.fill(); c.fillStyle = '#ffe07a'; c.beginPath(); c.arc(sx, sy, R * 0.76, 0, 7); c.fill();
+    // One big grain
+    if (lit > 0) { const q = c.createRadialGradient(cx, gy, r * 0.6, cx, gy, r * 2.3); q.addColorStop(0, `rgba(255,240,150,${0.95 * lit})`); q.addColorStop(1, 'rgba(255,240,150,0)'); c.fillStyle = q; c.fillRect(cx - r * 3, gy - r * 3, r * 6, r * 6); }
+    c.fillStyle = 'rgba(16,35,26,.22)'; c.beginPath(); c.ellipse(cx, cy + r * 0.16, r * 0.9, r * 0.24, 0, 0, 7); c.fill();
+    const s = r * 2.4 * (1 + lit * 0.05 * (1 + Math.sin(t * 5) * 0.4)); c.drawImage(grain, cx - s / 2, gy - s / 2, s, s);
+    if (lit < 1) { c.fillStyle = `rgba(40,58,46,${0.3 * (1 - lit)})`; c.beginPath(); c.arc(cx, gy, r * 0.97, 0, 7); c.fill(); }
+  }, 5);
 }
 
 /* ---------- The test bench: four questions, still open ---------- */
@@ -161,7 +160,7 @@ $$('.coins canvas').forEach((cv, which) => {
     c.lineWidth = 1.5; c.beginPath(); for (let i = 1; i < 5; i++) { c.moveTo(x + w - 5, y + h * (0.3 + i * 0.13)); c.lineTo(x + w - (i % 2 ? 13 : 19), y + h * (0.3 + i * 0.13)); } c.stroke();
     c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.roundRect(x + 9, y + 16, 5, h * 0.55, 3); c.fill();
   };
-  const bits = Array.from({ length: 64 }, () => [rnd(), rnd(), rnd(), rnd()]), big = lump(26); let stir = 0, light = 1;
+  const bits = Array.from({ length: 64 }, () => [rnd(), rnd(), rnd(), rnd()]), big = lump(26); const stick = glider(0.35, 4.6), dose = glider(0.6, 0.9); let stir = 0, free = 0;
   const heap = (u, v, w) => [(u - 0.5) * w * 0.8, (1 - Math.abs(u - 0.5) * 1.7) * v * 24];
   const act = [
     (c, W, H, t) => { // drop, dissolve, pass the screen
@@ -173,13 +172,13 @@ $$('.coins canvas').forEach((cv, which) => {
       c.strokeStyle = '#1f6b3a'; c.lineWidth = 2; c.setLineDash([5, 6]); c.beginPath(); c.moveTo(x + 4, net); c.lineTo(x + w - 4, net); c.stroke(); c.setLineDash([]);
     },
     (c, W, H, t, dt, p) => { // stir and watch them spread, or sweep the cursor through
-      const q = t % 9, w = W * 0.54, h = H * 0.66, x = (W - w) / 2, y = H - h - 2, on = p.on ? 1 : smooth(1.2, 1.8, q) * (1 - smooth(5.4, 5.9, q)); stir += (on - stir) * Math.min(1, dt * (on > stir ? 2.2 : 0.7));
+      free = p.on ? 0 : free + dt; const q = free % 8, w = W * 0.54, h = H * 0.66, x = (W - w) / 2, y = H - h - 2, on = p.on || q < 4.2 ? 1 : 0; stick.move(dt, p.on, (p.x - W / 2) / (w * 0.68) + 0.5, on); stir += (on - stir) * Math.min(1, dt * (on > stir ? 2.2 : 0.7));
       cup(c, x, y, w, h, 0.24, t, 1 + stir * 2.4);
       bits.forEach((b, i) => { const [hx, hy] = heap(b[0], b[1], w), a = b[2] * TAU + t * (1.4 + b[3]), sxx = Math.cos(a) * (0.15 + b[0] * 0.85) * w * 0.43, sy = h * 0.3 + b[1] * h * 0.62, k = clamp(stir * 1.25 - b[3] * 0.25); dot(c, i % 3 ? S.grain : S.sprout, W / 2 + mix(hx, sxx, k), mix(y + h - 6 - hy, y + sy + Math.sin(a * 2) * 4, k), 2.8 + b[3] * 1.8); });
-      const rx = W / 2 + (p.on ? clamp(p.x - W / 2, -w * 0.34, w * 0.34) : Math.cos(t * 5) * w * 0.24 * on); c.strokeStyle = '#7e938a'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(W / 2 + (rx - W / 2) * 0.35 + 20, y - h * 0.3); c.lineTo(rx, y + h * 0.84); c.stroke();
+      const rx = W / 2 + ((stick.u - 0.5) * w * 0.68); c.strokeStyle = '#7e938a'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(W / 2 + (rx - W / 2) * 0.35 + 20, y - h * 0.3); c.lineTo(rx, y + h * 0.84); c.stroke();
     },
     (c, W, H, t) => { // lamp on, lamp off
-      const q = t % 6, x = W / 2, on = smooth(1, 1.15, q) * (1 - smooth(4.9, 5, q)) * (q > 1.2 && q < 1.32 ? 0.35 : 1), ly = H * 0.24, gy = H - 44; light = on;
+      const q = t % 6, x = W / 2, on = smooth(1, 1.15, q) * (1 - smooth(4.9, 5, q)) * (q > 1.2 && q < 1.32 ? 0.35 : 1), ly = H * 0.24, gy = H - 44; 
       if (on > 0) { const g = c.createLinearGradient(0, ly, 0, H); g.addColorStop(0, `rgba(250,204,70,${0.75 * on})`); g.addColorStop(1, `rgba(250,204,70,${0.12 * on})`); c.fillStyle = g; c.beginPath(); c.moveTo(x - 30, ly); c.lineTo(x - W * 0.33, H - 4); c.lineTo(x + W * 0.33, H - 4); c.lineTo(x + 30, ly); c.fill(); }
       c.strokeStyle = ink; c.lineWidth = 3; c.beginPath(); c.moveTo(x, 0); c.lineTo(x, ly - 34); c.stroke(); c.fillStyle = '#1f6b3a'; c.beginPath(); c.moveTo(x - 13, ly - 36); c.lineTo(x + 13, ly - 36); c.lineTo(x + 40, ly); c.lineTo(x - 40, ly); c.fill(); c.fillStyle = on ? '#ffe27a' : '#cfdad4'; c.beginPath(); c.ellipse(x, ly, 29, 7, 0, 0, 7); c.fill();
       c.fillStyle = '#c9d6d0'; c.beginPath(); c.roundRect(x - 62, H - 13, 124, 11, 5); c.fill(); c.drawImage(big, x - 37, gy - 32, 74, 74);
@@ -187,9 +186,9 @@ $$('.coins canvas').forEach((cv, which) => {
       const s = 1 + Math.sin(t * 4) * 0.05; if (on > 0.5) { c.save(); c.translate(x, gy + 1); c.scale(s, s); c.fillStyle = '#10231a'; c.beginPath(); c.arc(0, 0, 17, 0, 7); c.fill(); c.fillStyle = '#ffd95e'; c.font = '700 23px "Mona Sans", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, 1.5); c.restore(); }
     },
     (c, W, H, t, dt, p) => { // more or less on the same plot
-      const s = Math.min(W * 0.62, H * 0.7), x = (W - s) / 2, y = H - s - 46, k = p.on ? clamp((p.x - x) / s) : 0.5 + 0.5 * Math.sin(t * 0.9), n = Math.round(mix(5, 64, k));
+      const s = Math.min(W * 0.62, H * 0.7), x = (W - s) / 2, y = H - s - 46, n = mix(5, 64, dose.u), k = dose.u; dose.move(dt, p.on, (p.x - x) / s);
       c.save(); c.beginPath(); c.roundRect(x, y, s, s, 10); c.clip(); c.fillStyle = '#54a457'; c.fillRect(x, y, s, s); c.fillStyle = '#3f8f4c'; for (let i = 0; i < 9; i++) c.fillRect(x, y + s * i / 9, s, s / 20); c.restore();
-      for (let i = 0; i < n; i++) dot(c, S.grain, x + s * (0.06 + bits[i][0] * 0.88), y + s * (0.06 + bits[i][1] * 0.88), 5.2);
+      for (let i = 0; i < n; i++) dot(c, S.grain, x + s * (0.06 + bits[i][0] * 0.88), y + s * (0.06 + bits[i][1] * 0.88), 5.2 * Math.min(1, n - i));
       const by = H - 20; c.lineCap = 'round'; c.strokeStyle = '#cfdcd5'; c.lineWidth = 7; c.beginPath(); c.moveTo(x, by); c.lineTo(x + s, by); c.stroke(); c.strokeStyle = '#1f6b3a'; c.beginPath(); c.moveTo(x, by); c.lineTo(x + s * k, by); c.stroke(); c.fillStyle = '#f4c63d'; c.strokeStyle = '#10231a'; c.lineWidth = 2; c.beginPath(); c.arc(x + s * k, by, 11, 0, 7); c.fill(); c.stroke();
     }
   ];
