@@ -1,4 +1,4 @@
-/* Leaf Nitrogen. Colors come from the model: night-green field, daylight sky, sun yellow, leaf green. */
+/* Ecogen. Colors come from the model: night-green field, daylight sky, sun yellow, leaf green. */
 @font-face { font-family: "Mona Sans"; src: url("fonts/mona-sans.woff2") format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
 
 :root {
@@ -51,8 +51,8 @@ main section { scroll-margin-top: 0; }
 
 /* The model. Without JavaScript or WebGL it reads as a normal page. */
 .stage { position: relative; background: var(--sky); padding: 0 var(--pad) 64px; }
-.hero { margin: 0 calc(var(--pad) * -1); padding: clamp(96px, 13vh, 150px) var(--pad) 0; background: var(--night); color: #fff; text-align: center; }
-h1 { font-size: clamp(2.9rem, min(8.6vw, 15.5vh), 10.5rem); line-height: 0.9; letter-spacing: -0.05em; font-stretch: 112%; }
+.hero { margin: 0 calc(var(--pad) * -1); padding: clamp(90px, 11.6vh, 138px) var(--pad) 0; background: var(--night); color: #fff; text-align: center; }
+h1 { font-size: clamp(2.9rem, min(8.6vw, 13.8vh), 10.5rem); line-height: 0.97; letter-spacing: -0.05em; font-stretch: 112%; }
 h1 span { display: block; }
 .hero-foot { margin: 0 calc(var(--pad) * -1); padding: 48px var(--pad) 64px; background: var(--night); color: #fff; }
 .hero-foot p { max-width: 25em; margin-bottom: 22px; }
@@ -226,7 +226,7 @@ footer { background: var(--night); color: #fff; padding: clamp(90px, 15vh, 160px
   .step p { font-size: 1.0625rem; line-height: 1.45; }
   .live .steps, .live .note { display: none; }
   .tag { font-size: 0.9375rem; }
-  .live .hero { padding-top: clamp(84px, 13svh, 130px); }
+  .live .hero { padding-top: clamp(78px, 12.4svh, 126px); }
   .live .hero-foot { right: 0; text-align: center; padding-top: 90px; background: linear-gradient(180deg, transparent, var(--night) 45%); }
   .live .hero-foot p { max-width: 21em; margin-inline: auto; margin-bottom: 18px; font-size: 1.0625rem; }
   .loss, .pair, .promise, .halves, .limits { grid-template-columns: 1fr; }
@@ -272,7 +272,7 @@ footer { background: var(--night); color: #fff; padding: clamp(90px, 15vh, 160px
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) {
   .home { padding-top: 84px; } .home p { font-size: 1rem; margin-top: 0.7em; }
   .bar { top: 8px; height: 50px; } .bar .cta { min-height: 40px; }
-  h1 { font-size: 7vw; } .live .hero { padding-top: 66px; }
+  h1 { font-size: min(7vw, 11.5vh); line-height: 0.95; } .live .hero { padding-top: 60px; }
   .live .step { width: 38vw; } .live .step.box { padding: 16px 18px; } .live .step h2 { font-size: 1.375rem; margin-bottom: 6px; } .live .step p { font-size: 0.9375rem; line-height: 1.38; } .live .call p { display: none; } .live .call { width: auto; padding: 10px 14px; }
   .live .steps, .live .note { display: none; } .live .steps { visibility: hidden; }
   .live .hero-foot p { font-size: 1rem; max-width: 13em; margin-bottom: 12px; }

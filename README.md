@@ -1,4 +1,4 @@
-# Ecogen: Leaf Nitrogen site
+# Ecogen site
 
 Open `index.html` in any modern browser. There is nothing to install or build.
 
