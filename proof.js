@@ -3,8 +3,8 @@
 (function () {
 'use strict';
 const T = window.THREE, box = document.querySelector('.halves');
-if (!T || !window.LeafScene || !box) return;
-const { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, grains, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } = LeafScene.kit;
+if (!T || !window.LeafScene || !box) { if (box) box.classList.add('still'); return; }
+const { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, join, ico, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } = LeafScene.kit;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
 const FLOOR = -1.52, TAU = Math.PI * 2;
 
@@ -38,7 +38,7 @@ function build(canvas) {
   };
 
   // The granule sits on the line between the two halves
-  const gran = LeafScene.buildGranule(true); gran.root.rotation.set(0.1, 0.12, 0.04); scene.add(gran.root);
+  const gran = LeafScene.buildGranule(true, p => p.z * 0.94 + p.y * 0.3 < -0.3 * p.length()); gran.root.rotation.set(0.1, 0.12, 0.04); scene.add(gran.root);
 
   /* ----- Known: daylight, a leaf, air and plant food ----- */
   const leaf = buildLeaf(), tilt = new T.Group(); tilt.rotation.y = 0.2; tilt.add(leaf.mesh); day.add(tilt);
@@ -50,7 +50,7 @@ function build(canvas) {
   const NG = 12, gas = many(day, NG + 1, moleculeGeometry(NO2), mm()), nit = many(day, NG + 1, moleculeGeometry(NO3), mm()); gas.castShadow = nit.castShadow = true;
   const dg = new T.SphereGeometry(1, 48, 32);
   [[-1.75, 1.15, 0.2], [-2.35, 0.7, 0.11], [-1.35, 1.6, 0.09], [-3.1, 0.95, 0.15], [-2.75, 1.45, 0.07], [-3.7, 0.4, 0.1]].forEach(([x, z, s]) => { const m = new T.Mesh(dg, dewGlass()); m.position.set(x, onLeaf(x, z, s * 0.34), z); m.scale.set(s, s * 0.62, s); m.renderOrder = 6; day.add(m); });
-  const crumbs = many(day, 70, grainGeometry(4), std('#f0d679', 0.8)); crumbs.castShadow = crumbs.receiveShadow = true;
+  const crumbs = many(day, 70, grainGeometry(3), std('#f0d679', 0.8)); crumbs.castShadow = crumbs.receiveShadow = true;
   for (let i = 0; i < 70; i++) { const a = R[i][0] * TAU, d = 1.05 + R[i][1] * R[i][1] * 1.7, x = Math.cos(a) * d * 1.25, z = 0.2 + Math.sin(a) * d * 0.8, s = 0.018 + R[i][2] * R[i][2] * 0.045; crumbs.put(i, x, onLeaf(x, z, s * 0.4), z, s); }
 
   /* ----- Still to prove: a lab bench at night ----- */
@@ -66,7 +66,7 @@ function build(canvas) {
   back.renderOrder = 1; wat.renderOrder = 3; lid.renderOrder = 4; front.renderOrder = 5; B.add(back, wat, lid, front);
   const lip = new T.Mesh(new T.TorusGeometry(RB + 0.05, 0.014, 12, 90), glass('#eefaf6', 0.45, 0.6)); lip.rotation.x = Math.PI / 2; lip.position.y = HB; lip.renderOrder = 6; B.add(lip);
   for (let i = 0; i < 5; i++) { const w = i % 2 ? 0.16 : 0.28, m = new T.Mesh(new T.CylinderGeometry(RB + 0.004, RB + 0.004, 0.012, 20, 1, true, 0.62, w), new T.MeshBasicMaterial({ color: '#e8f4ef', transparent: true, opacity: 0.75, side: T.DoubleSide })); m.position.y = 0.3 + i * 0.16; m.renderOrder = 7; B.add(m); }
-  const NW = 200, mix1 = many(B, NW, grainGeometry(3), std('#f3dc88', 0.7)), mix2 = many(B, 60, new T.IcosahedronGeometry(1, 2), std('#5fbf7c', 0.5));
+  const NW = 200, mix1 = many(B, NW, grainGeometry(1), std('#f3dc88', 0.7)), mix2 = many(B, 60, ico(1), std('#5fbf7c', 0.5));
   const rod = add(B, cyl(0.034, 0.034, 2.06, 20), std('#f2faf7', 0.12, 0), 0, 0, 0);
   const stick = glider(0.3, 2.6); let stir = 1, free = 0;
 
@@ -94,7 +94,9 @@ function build(canvas) {
   const crop = new T.InstancedMesh(blade, std('#4fae55', 0.55), 4 * 7 * 5); crop.castShadow = crop.receiveShadow = true; F.add(crop);
   let k = 0; for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) for (let b = 0; b < 5; b++) { o.position.set(-0.51 + c * 0.17, 0.13, -0.33 + r * 0.22); o.rotation.set(0, b * 1.257 + c + r * 2, 0); o.scale.setScalar(0.62 + hashy(k) * 0.4); o.updateMatrix(); crop.setMatrixAt(k++, o.matrix); }
   function hashy(i) { const s = Math.sin(i * 91.7) * 43758.5; return s - Math.floor(s); }
-  const ND = 70, dose = many(F, ND, grainGeometry(2), std('#ffe07a', 0.6)), amount = glider(0.4, 0.8);
+  const ND = 70, dose = many(F, ND, grainGeometry(1), std('#ffe07a', 0.6)), amount = glider(0.4, 0.8);
+
+  join(lab, [B, head]);
 
   /* ----- Light ----- */
   const sunlight = new T.DirectionalLight('#fff3d9', 0), lamp = new T.SpotLight('#ffe9c0', 0, 0, 0.42, 0.7, 0), hemi = new T.HemisphereLight('#dfeefa', '#5d7f4d', 0), rim = new T.DirectionalLight('#9fc7d6', 0);
@@ -107,7 +109,7 @@ function build(canvas) {
   function layout(ratio) {
     const b = box.getBoundingClientRect(); W = b.width; H = b.height;
     halves = [...box.querySelectorAll('.half')].map(e => { const r = e.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }; });
-    stacked = halves[1].y > 10; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
+    stacked = halves[1].y > 10; renderer.setPixelRatio(Math.min(ratio, Math.sqrt(6.5e6 / (W * H)))); renderer.setSize(W, H, false);
     if (!stacked) { // keep the sun clear of the words
       const [, , w] = look(0), at = x => (q.set(x, 1.95, -0.9).project(cam).x * 0.5 + 0.5) * w, a = at(-2), unit = at(-1) - a, text = box.querySelector('.half p').getBoundingClientRect().right - b.left;
       sunLeft = clamp(-2 + (text + 26 - a) / unit + 0.42, -2.1, -0.85);
@@ -131,7 +133,9 @@ function build(canvas) {
   };
 
   const p = { on: false, x: 0, y: 0 }, ray = V();
+  let turn = 0, fresh = true;
   function frame(dt, show) {
+    turn++; if (!dt) fresh = true;
     if (!calm) time += dt;
     const t = time, onDay = p.on && p.side === 0, onLab = p.on && p.side === 1;
     // Daylight half
@@ -171,19 +175,22 @@ function build(canvas) {
       day.visible = !i; lab.visible = !!i;
       sunlight.position.copy(sun.g.position).multiplyScalar(2.4).add(q.set(0, 4, 5)); sunlight.intensity = i ? 0 : 3.1; lamp.intensity = i ? 11 : 0; rim.intensity = i ? 1.1 : 0;
       hemi.intensity = i ? 0.25 : 0.75; scene.environmentIntensity = i ? 0.25 : 0.55;
-      (i ? lamp : sunlight).shadow.needsUpdate = true;
+      if (fresh || (turn + i) % 2) (i ? lamp : sunlight).shadow.needsUpdate = true; // the two halves take turns to redraw their shadows
       look(i); sun.halo.quaternion.copy(cam.quaternion); renderer.render(scene, cam);
     }
+    fresh = false;
   }
   // Where a 3D point lands on the page, inside the box
   function where(i, name) { const [x, y, w, h] = look(i); q.copy(spots[name]()).project(cam); return [x + (q.x * 0.5 + 0.5) * w, y + (-q.y * 0.5 + 0.5) * h]; }
-  return { frame, layout, where, p, get halves() { return halves; }, get stacked() { return stacked; } };
+  function sleep() { renderer.setSize(1, 1, false); [sunlight, lamp].forEach(l => { if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }); }
+  return { frame, layout, where, sleep, p, get halves() { return halves; }, get stacked() { return stacked; } };
 }
 
 /* ---------- On the page ---------- */
 const canvas = box.querySelector('canvas'), tags = [...box.querySelectorAll('.chip')];
-let model = null, last = 0, asked = 0, ratio = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2), slow = 0, frames = 0, show = [true, true];
+let model = null, last = 0, asked = 0, ratio = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2), slow = 0, frames = 0, show = [true, true], awake = true;
 function fit() {
+  if (!awake) return;
   model.layout(ratio); model.frame(0, [true, true]);
   const spots = tags.map(e => {
     const [x, y] = model.where(+e.dataset.half, e.dataset.at), up = model.stacked, L = +(up && e.dataset.pgap || e.dataset.gap), lead = +(up && e.dataset.plead || e.dataset.lead || 22), w = e.offsetWidth, h = e.offsetHeight;
@@ -193,16 +200,19 @@ function fit() {
   spots.forEach(({ e, x, y, h, X, Y }) => { e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; e.style.setProperty('--x', (x - X).toFixed(1) + 'px'); e.style.setProperty('--y', (y - Y).toFixed(1) + 'px'); e.style.setProperty('--len', Math.abs(e.dataset.dir === 'above' ? y - Y - h : Y - y).toFixed(1) + 'px'); });
 }
 function tick(now) {
-  asked = 0; if (!show[0] && !show[1]) { last = 0; return; }
+  asked = 0; if (!awake || (!show[0] && !show[1])) { last = 0; return; }
+  if (last && now - last < 14.5) { asked = requestAnimationFrame(tick); return; } // 60 a second is plenty here
   const dt = last ? (now - last) / 1000 : 0; last = now;
   if (!document.hidden) model.frame(Math.min(dt, 0.05), show);
   if (dt) { frames++; if (dt > 0.034) slow++; if (frames === 50) { if (slow > 25 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.75); fit(); } frames = slow = 0; } }
   asked = requestAnimationFrame(tick);
 }
 function start() {
-  try { model = build(canvas); } catch (e) { console.warn(e); return; } // no WebGL: the still picture stays
+  try { model = build(canvas); } catch (e) { box.classList.add('still'); return; } // no WebGL: the still picture stays
   box.classList.add('live3d'); fit();
   new ResizeObserver(fit).observe(box); if (document.fonts) document.fonts.ready.then(fit);
+  // Off screen, give the picture and shadow memory back
+  new IntersectionObserver(es => { const on = es[es.length - 1].isIntersecting; if (on === awake) return; awake = on; if (on) fit(); else model.sleep(); }, { rootMargin: '35% 0px' }).observe(box);
   if (calm) return;
   const sides = [...box.querySelectorAll('.half')]; show = [false, false];
   const io = new IntersectionObserver(es => { es.forEach(e => { show[sides.indexOf(e.target)] = e.isIntersecting; }); if ((show[0] || show[1]) && !asked) { last = 0; asked = requestAnimationFrame(tick); } }); sides.forEach(s => io.observe(s));
