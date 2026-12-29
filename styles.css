@@ -1,5 +1,5 @@
 /* Ecogen. Colors come from the model: night-green field, daylight sky, sun yellow, leaf green. */
-@font-face { font-family: "Mona Sans"; src: url("fonts/mona-sans.woff2") format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap; }
+@font-face { font-family: "Mona Sans"; src: url("fonts/mona-sans.woff2") format("woff2"); font-weight: 400 700; font-stretch: 88% 112%; font-display: swap; }
 
 :root {
   --night: #0e2018; --ink: #10231a; --soft: #43574c;
@@ -150,7 +150,7 @@ h1 span { display: block; }
 /* Evidence */
 /* Words fade out before they slide under the floating top bar */
 .trends::before { content: ""; display: block; position: sticky; top: 0; z-index: 2; height: 108px; margin: -108px calc(var(--pad) * -1) 0; background: linear-gradient(var(--page) 62%, rgba(243, 247, 246, 0)); pointer-events: none; }
-.halves { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: max(100vh, 620px); height: max(100svh, 620px); min-height: 0; overflow: hidden; touch-action: pan-y; }
+.halves { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: max(100vh, 700px); height: max(100svh, 700px); min-height: 0; overflow: hidden; touch-action: pan-y; }
 .halves canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 .half { padding: clamp(104px, 14vh, 140px) var(--pad) 0; }
 .half h2 { font-size: clamp(2rem, 3.6vw, 3.5rem); text-wrap: balance; }
@@ -166,9 +166,9 @@ h1 span { display: block; }
 .chip[data-dir="above"]::before { top: 100%; }
 .chip[data-dir="below"]::before { bottom: 100%; }
 .chip::after { content: ""; position: absolute; left: calc(var(--x) - 4px); top: calc(var(--y) - 4px); width: 10px; height: 10px; border-radius: 50%; background: var(--sun); border: 1.5px solid var(--ink); }
-/* Before the 3D scene is ready, or without it: a still picture of each half */
-.halves:not(.live3d) .known { background: var(--sky) url(images/known.webp) right bottom / cover; }
-.halves:not(.live3d) .open { background: var(--night) url(images/prove.webp) left bottom / cover; }
+/* Without WebGL: a still picture of each half */
+.halves.still .known { background: var(--sky) url(images/known.webp) right bottom / cover; }
+.halves.still .open { background: var(--night) url(images/prove.webp) left bottom / cover; }
 .halves:not(.live3d) .chips { inset: auto 0 24px 50%; padding: 0 24px; display: flex; flex-wrap: wrap; gap: 8px; }
 .halves:not(.live3d) .chip { position: static; } .halves:not(.live3d) .chip[data-half="0"], .halves:not(.live3d) .chip::before, .halves:not(.live3d) .chip::after { display: none; }
 .limits { background: var(--page); padding: clamp(80px, 13vh, 140px) var(--pad); display: grid; grid-template-columns: 1fr 1fr; }
@@ -284,3 +284,4 @@ footer { background: var(--night); color: #fff; padding: clamp(90px, 15vh, 160px
   .btn::after { display: none; }
   .btn, .steps, .tip { transition: opacity 150ms ease; }
 }
+@media (max-height: 720px) and (min-aspect-ratio: 1/1) { .half p { font-size: 1rem; } }

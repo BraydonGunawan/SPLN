@@ -48,12 +48,13 @@ if (model) {
     tags.forEach(t => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; t.dir = (tall && t.el.dataset.pside) || t.el.dataset.side || 'above'; t.el.dataset.dir = t.dir; });
   };
   measure();
-  new ResizeObserver(() => { measure(); if (prev) model.frame(prev); }).observe(stage); // redraw at once, so a resize never flashes empty
+  new ResizeObserver(() => { if (!seen) return; measure(); if (prev) model.frame(prev); }).observe(stage); // redraw at once, so a resize never flashes empty
   if (document.fonts) document.fonts.ready.then(measure);
 
   // The cursor aims the spotlight. On touch screens it swings slowly by itself until you drag.
   let touched = false;
-  const aim = e => { touched = true; view.mx = clamp((e.clientX / innerWidth) * 2 - 1, -1, 1); view.my = clamp(1 - (e.clientY / innerHeight) * 2, -0.6, 1); };
+  let busyTill = 0;
+  const aim = e => { touched = true; busyTill = e.timeStamp + 400; view.mx = clamp((e.clientX / innerWidth) * 2 - 1, -1, 1); view.my = clamp(1 - (e.clientY / innerHeight) * 2, -0.6, 1); };
   addEventListener('pointermove', aim, { passive: true });
   addEventListener('pointerdown', aim, { passive: true });
 
@@ -61,10 +62,15 @@ if (model) {
   const travel = () => room() * (tall ? 0.52 : 1); // under an upright model the next box comes in sooner
   const lerp3 = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
   let seen = true, slow = 0, frames = 0, prev = 0;
-  new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }).observe(track);
+  new IntersectionObserver(es => { // off screen, the model rests and gives its memory back
+    const on = es[es.length - 1].isIntersecting; if (on === seen) return; seen = on;
+    if (on) { measure(); model.frame(gsap.ticker.time); } else model.sleep();
+  }, { rootMargin: '35% 0px' }).observe(track);
 
   gsap.ticker.add(time => {
     if (!seen || document.hidden) { prev = 0; return; }
+    // Fast screens get every frame while you scroll or move the cursor, and 60 a second when nothing is happening
+    if (prev && time - prev < 0.0145 && performance.now() > busyTill && Math.abs(clamp(scrollY / room(), 0, 8) - drive.p) < 0.0004) return;
     // The page position decides where we are; a little lag makes wheel clicks feel smooth. Any spot between two steps is a real view.
     const want = clamp(scrollY / room(), 0, 8), dt = prev ? Math.min(0.1, time - prev) : 1;
     drive.p += (want - drive.p) * (1 - Math.exp(-dt * 8)); if (Math.abs(want - drive.p) < 0.0004) drive.p = want;
@@ -193,6 +199,7 @@ if (model) {
 
   var goTo = n => { if (scrollY <= end() + 1) toStep(n); else scrollTo({ top: Math.round(n * room()), behavior: calm ? 'auto' : 'smooth' }); };
 } else {
+  const still = $('.flat-only'); still.src = still.dataset.src;
   var goTo = n => scrollTo({ top: n ? $(`.step[data-at="${n}"]`).offsetTop - 90 : 0, behavior: calm ? 'auto' : 'smooth' });
 }
 const glide = y => scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' });

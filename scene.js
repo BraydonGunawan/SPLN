@@ -60,15 +60,57 @@ function shellGeometry(rOut, rIn, amp, s, nTh, nPh) {
 }
 const inCut = (th, ph, pad) => th < CUT_TH + pad && ph > -pad && ph < CUT_PH + pad;
 
-/* Many small grains drawn in one go */
-function grains(list, detail, material) {
-  const m = new T.InstancedMesh(new T.IcosahedronGeometry(1, detail), material, list.length);
+/* Triangles that meet share their corner points, so the graphics card has far fewer points to work out */
+function weld(g) {
+  const P = g.attributes.position, N = g.attributes.normal, seen = new Map(), pos = [], nor = [], idx = [];
+  for (let i = 0; i < P.count; i++) {
+    const k = `${Math.round(P.getX(i) * 1e4)},${Math.round(P.getY(i) * 1e4)},${Math.round(P.getZ(i) * 1e4)}`; let j = seen.get(k);
+    if (j === undefined) { j = seen.size; seen.set(k, j); pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); }
+    idx.push(j);
+  }
+  const w = new T.BufferGeometry(); w.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); w.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); w.setIndex(idx); return w;
+}
+const ico = detail => { const g = new T.IcosahedronGeometry(1, detail); return detail ? weld(g) : g; };
+
+/* Joins the parts of a group that never move and share a material, so they are drawn in one go */
+function join(root, still) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert(), sets = new Map();
+  (function walk(n) {
+    if (still && still.includes(n)) return;
+    if (n.isMesh && !n.isInstancedMesh && n.material.isMeshStandardMaterial && n.geometry.index && !n.children.length) { const k = n.material.uuid + n.castShadow + n.receiveShadow; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(n); }
+    n.children.forEach(walk);
+  })(root);
+  for (const list of sets.values()) {
+    if (list.length < 2) continue;
+    const a = { position: [], normal: [], uv: [] }, idx = []; let base = 0;
+    for (const m of list) {
+      const g = m.geometry.clone().applyMatrix4(inv.clone().multiply(m.matrixWorld));
+      for (const k in a) for (const v of g.attributes[k].array) a[k].push(v);
+      for (const v of g.index.array) idx.push(v + base);
+      base += g.attributes.position.count; m.parent.remove(m);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(a.position, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(a.normal, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(a.uv, 2)); g.setIndex(idx);
+    const one = new T.Mesh(g, list[0].material); one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow; root.add(one);
+  }
+}
+
+/* Many small grains drawn in one go. Big crowds cast their shadows with simpler shapes, and leave out grains on the side nobody sees. */
+function grains(all, detail, material, hidden) {
+  const list = hidden ? all.filter(g => !hidden(g.p)) : all, crowd = all.length > 300;
+  const m = new T.InstancedMesh(ico(detail), material, list.length);
   const o = new T.Object3D(), c = new T.Color();
   list.forEach((g, i) => {
     o.position.copy(g.p); o.scale.set(g.r, g.r * (g.sq || 1), g.r); o.rotation.set(i, i * 2, i * 3); o.updateMatrix();
     m.setMatrixAt(i, o.matrix); m.setColorAt(i, c.set(g.c));
   });
   m.castShadow = m.receiveShadow = true;
+  if (crowd) {
+    const n = all.length, s = new T.InstancedMesh(ico(0), new T.MeshBasicMaterial(), n);
+    all.forEach((g, i) => { o.position.copy(g.p); o.scale.setScalar(g.r * 1.1); o.rotation.set(i, i * 2, i * 3); o.updateMatrix(); s.setMatrixAt(i, o.matrix); });
+    m.castShadow = false; s.castShadow = true; s.frustumCulled = false; s.count = 0; s.onBeforeShadow = () => { s.count = n; }; s.onAfterShadow = () => { s.count = 0; }; // only there while shadows are drawn
+    m.add(s);
+  }
   return m;
 }
 
@@ -103,7 +145,7 @@ function crystalGeometry(r, planes) {
 }
 /* A rough little mineral grain */
 function grainGeometry(detail) {
-  const g = new T.IcosahedronGeometry(1, detail), P = g.attributes.position, d = V();
+  const g = ico(detail), P = g.attributes.position, d = V();
   for (let i = 0; i < P.count; i++) {
     d.fromBufferAttribute(P, i).normalize();
     const k = 0.72 + 0.5 * noise(d.x * 1.9 + 5, d.y * 1.9 + 5, d.z * 1.9 + 5) + 0.16 * noise(d.x * 6 + 9, d.y * 6 + 9, d.z * 6 + 9);
@@ -229,26 +271,27 @@ function buildLeaf() {
 
 // Ball-and-stick molecules: blue nitrogen in the middle, red oxygens around it
 const moleculeGeometry = arms => {
-  const pos = [], nor = [], col = [], add = (geo, color, m) => {
-    const g = (geo.index ? geo.toNonIndexed() : geo).applyMatrix4(m), c = new T.Color(color), n = g.attributes.position.count;
+  const pos = [], nor = [], col = [], idx = [], add = (geo, color, m) => {
+    const g = geo.applyMatrix4(m), c = new T.Color(color), n = g.attributes.position.count, base = pos.length / 3;
+    for (const v of g.index.array) idx.push(v + base);
     for (let i = 0; i < n * 3; i++) { pos.push(g.attributes.position.array[i]); nor.push(g.attributes.normal.array[i]); }
     for (let i = 0; i < n; i++) col.push(c.r, c.g, c.b);
   };
   const h = new T.Object3D(), put = (x, y, rz) => { h.position.set(x, y, 0); h.rotation.set(0, 0, rz); h.updateMatrix(); return h.matrix; };
-  add(new T.IcosahedronGeometry(0.44, 3), '#2f56c4', put(0, 0, 0));
+  add(ico(2).scale(0.44, 0.44, 0.44), '#2f56c4', put(0, 0, 0));
   for (const a of arms) {
     const x = Math.cos(a), y = Math.sin(a);
     add(new T.CylinderGeometry(0.13, 0.13, 0.9, 10), '#e9ecec', put(x * 0.45, y * 0.45, a - Math.PI / 2));
-    add(new T.IcosahedronGeometry(0.36, 3), '#d23a2c', put(x * 0.88, y * 0.88, 0));
+    add(ico(2).scale(0.36, 0.36, 0.36), '#d23a2c', put(x * 0.88, y * 0.88, 0));
   }
-  const g = new T.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([k, v]) => g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), 3)));
+  const g = new T.BufferGeometry(); [['position', pos], ['normal', nor], ['color', col]].forEach(([k, v]) => g.setAttribute(k, new T.BufferAttribute(new Float32Array(v), 3))); g.setIndex(idx);
   return g;
 };
 
 const NO2 = [0.41, Math.PI - 0.41], NO3 = [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6];
 
 /* ---------- The granule ---------- */
-function buildGranule(small) {
+function buildGranule(small, hidden) {
   const root = new T.Group(), outer = new T.Group(), mid = new T.Group(), core = new T.Group();
   root.add(outer, mid, core);
 
@@ -275,17 +318,14 @@ function buildGranule(small) {
     }
   };
   face(RM + 0.04, RO - 0.02, 3, small ? 800 : 1500, list, small ? 0.04 : 0.032, cols);
-  outer.add(grains(list, 1, new T.MeshStandardMaterial({ roughness: 0.72 })));
+  outer.add(grains(list, 1, new T.MeshStandardMaterial({ roughness: 0.72 }), hidden && (p => p.length() > RO * 0.9 && hidden(p))));
 
   // Micronutrients and dispersant
   const m = new T.Mesh(shellGeometry(RM, RC + 0.02, 0.05, 9, 70, 90), new T.MeshStandardMaterial({ color: '#2f7d4a', roughness: 0.62, side: T.DoubleSide }));
   m.castShadow = m.receiveShadow = true; mid.add(m);
   const specks = [], sc = ['#e7a9a0', '#dfe6ea', '#4a5d74', '#66b27a', '#8fcf9a'];
   face(RC + 0.05, RM - 0.03, 9, 420, specks, 0.02, sc);
-  for (let i = 0; i < 900; i++) {
-    const th = Math.acos(1 - 2 * rnd()), ph = rnd() * 6.283; if (inCut(th, ph, 0.02)) continue;
-    const d = dirAt(th, ph); specks.push({ p: d.clone().multiplyScalar(RM * lump(d, 0.05, 9)), r: 0.014 + rnd() * 0.018, c: sc[rnd() * 5 | 0] });
-  }
+  for (let i = 0; i < 900; i++) { const th = Math.acos(1 - 2 * rnd()), ph = rnd() * 6.283; if (!inCut(th, ph, 0.02)) { rnd(); rnd(); } } // keeps the crystal's shape, which comes from the numbers that follow
   mid.add(grains(specks, 2, new T.MeshStandardMaterial({ roughness: 0.5 })));
 
   // Ammonium sulfate core: pale, faceted crystal
@@ -388,6 +428,7 @@ function buildFactory() {
   tube([V(S.x + 0.03, 0.06, S.z + 0.12), V(-0.42, 0.05, -0.2), V(-0.4, 0.07, -0.08)], 0.015, steel);
   tube([V(D.x - 0.14, 0.17, D.z + 0.02), V(-0.36, 0.22, 0.42), V(-0.34, 0.2, 0.3), V(-0.31, 0.16, 0.25)], 0.01, dark);
   tube([V(-0.13, 0.1, 0.2), V(0.02, 0.05, 0.36), V(0.12, 0.06, 0.62), V(0.2, 0.1, 0.9), V(0.27, 0.1, 1.18), V(0.29, 0.02, 1.38), V(0.3, -0.1, 1.46)], 0.02, out).name = 'outlet';
+  join(g, [fan]);
   return { g, fan, outlet: g.getObjectByName('outlet'), flows: [power, feed, out] };
 }
 
@@ -450,7 +491,9 @@ function create(canvas, opts) {
   const hemi = new T.HemisphereLight('#dfeefa', '#5d7f4d', 0);
   scene.add(spot, spot.target, day, day.target, hemi);
 
-  const leaf = buildLeaf(), gran = buildGranule(small), fac = buildFactory(), sun = buildSun();
+  // The camera only ever looks from the front and the right, so grains far round the back and left are never seen
+  const from = [[0.03, 0.12, 1], [0.2, 0.2, 1], [0.5, 0.46, 1], [0.95, 0.5, 0.78]].map(k => V(...k).normalize()), unseen = p => from.every(d => p.dot(d) < -0.5 * p.length());
+  const leaf = buildLeaf(), gran = buildGranule(small, unseen), fac = buildFactory(), sun = buildSun();
   gran.root.add(fac.g);
   scene.add(leaf.mesh, gran.root, sun.g);
   const spotBeam = beam('#ffe9b0', 0.12, 1.75, 0.2), sunBeam = beam('#ffd65c', 1, 1, 0.42);
@@ -487,18 +530,18 @@ function create(canvas, opts) {
     return m;
   };
   const pool = (n, color, detail, rough, lumpy, parent) => {
-    const m = new T.InstancedMesh(lumpy ? grainGeometry(detail) : new T.IcosahedronGeometry(1, detail), new T.MeshStandardMaterial({ color, roughness: rough }), n);
+    const m = new T.InstancedMesh(lumpy ? grainGeometry(detail) : ico(detail), new T.MeshStandardMaterial({ color, roughness: rough }), n);
     m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; (parent || scene).add(m);
     m.put = (i, x, y, z, s) => { o.position.set(x, y, z); o.scale.setScalar(Math.max(s, 1e-5)); o.rotation.set(i, i * 1.7, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); };
     return m;
   };
   const R1 = Array.from({ length: 600 }, () => [rnd(), rnd(), rnd(), rnd()]);
   const NI = 34, NS = 46, smoke = molecules(NI, NO2, fac.g), stored = molecules(NS, NO3, fac.g);
-  const NB = 230, bed = pool(NB, '#f0d679', 5, 0.8, true); bed.castShadow = bed.receiveShadow = true;
+  const NB = 230, bed = pool(NB, '#f0d679', 4, 0.8, true); bed.castShadow = bed.receiveShadow = true;
   const NG = 54, gas = molecules(NG, NO2), nit = molecules(NG, NO3);
   gas.castShadow = nit.castShadow = true;
   const drops = [], ND = 15;
-  const dg = new T.SphereGeometry(1, 48, 32);
+  const dg = new T.SphereGeometry(1, 32, 20);
   for (let i = 0; i < ND; i++) { const m = new T.Mesh(dg, dewGlass()); m.renderOrder = 6; scene.add(m); drops.push(m); }
 
   function layout(p) {
@@ -567,7 +610,7 @@ function create(canvas, opts) {
   let W = 1, H = 1;
   function resize(w, h, dpr) {
     W = w; H = h;
-    renderer.setPixelRatio(Math.min(dpr || 1, small ? 1.75 : 2)); renderer.setSize(w, h, false);
+    renderer.setPixelRatio(Math.min(dpr || 1, small ? 1.75 : 2, Math.sqrt(6.5e6 / (w * h)))); renderer.setSize(w, h, false);
     const p = w / h < 0.85;
     if (p !== portrait) { layout(p); setViews(); }
   }
@@ -687,8 +730,10 @@ function create(canvas, opts) {
     leafAt: () => q.set(L.K.x - (portrait ? 0.4 : 0.9), 0, L.K.z + 0.15).setY(leafY(q.x, q.z))
   };
   const where = name => { const v = marks[name]().project(camera); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
-  return { view, frame, resize, where, renderer, scene, camera };
+  // Off screen, give the picture and shadow memory back
+  function sleep() { renderer.setSize(1, 1, false); [spot, day].forEach(l => { if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }); }
+  return { view, frame, resize, sleep, where, renderer, scene, camera };
 }
 
-window.LeafScene = { create, buildGranule, studio, kit: { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, grains, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } };
+window.LeafScene = { create, buildGranule, studio, kit: { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, grains, join, ico, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } };
 })();
