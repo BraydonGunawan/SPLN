@@ -386,3 +386,13 @@ footer .play { display: block; margin: 12px 0 0; } footer .play[hidden] { displa
 }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { .lite .halves .chip { font-size: 0.75rem; padding: 4px 8px; } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { .lite .half { padding-top: 72px; } .lite .half h2 { font-size: 1.375rem; } .lite .half p { margin-top: 4px; font-size: 0.8125rem; line-height: 1.35; } }
+/* A finger plays with the models and charts: no text selection or picture menu in the way, and up and down still scrolls */
+.stage, .halves, .loss canvas, .coins canvas, #pour, #market { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.loss canvas, #market { touch-action: pan-y; } .pic img { pointer-events: none; }
+/* Light version: the lamp and the sun as a moving pool of light */
+.lite .half { position: relative; overflow: hidden; }
+.pool { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; pointer-events: none; z-index: 1; will-change: transform; transition: transform 260ms var(--ease-out); animation: swing 9s ease-in-out infinite alternate; }
+.pool.led { animation: none; }
+.open .pool { background: radial-gradient(circle closest-side, rgba(255, 226, 150, 0.3), rgba(255, 226, 150, 0.14) 16%, rgba(8, 20, 14, 0) 30%, rgba(8, 20, 14, 0.5) 52%, rgba(8, 20, 14, 0.66)); }
+.known .pool { background: radial-gradient(circle closest-side, rgba(255, 222, 110, 0.5), rgba(255, 222, 110, 0.18) 18%, rgba(255, 222, 110, 0) 36%); }
+@keyframes swing { from { transform: translate(-16%, 12%); } to { transform: translate(16%, 16%); } }

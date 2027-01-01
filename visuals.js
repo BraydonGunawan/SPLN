@@ -22,9 +22,7 @@ function live(cv, setup, draw, still = 5) {
   const tick = now => { ask = 0; if (!seen) return; if (lite && last && now - last < 30) { ask = requestAnimationFrame(tick); return; } const dt = last ? Math.min(0.04, (now - last) / 1000) : 0; last = now; if (W && !document.hidden) { t += dt; once(dt); } ask = requestAnimationFrame(tick); };
   if (!calm) {
     new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; last = 0; if (seen && !ask) ask = requestAnimationFrame(tick); }, { rootMargin: '60px' }).observe(cv);
-    cv.addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (p.on) { p.vx = x - p.x; p.vy = y - p.y; } p.x = x; p.y = y; p.on = true; });
-    cv.addEventListener('pointerdown', e => { const b = cv.getBoundingClientRect(); p.x = e.clientX - b.left; p.y = e.clientY - b.top; p.on = true; });
-    ['pointerleave', 'pointercancel'].forEach(n => cv.addEventListener(n, () => { p.on = false; p.vx = p.vy = 0; }));
+    Eco.follow(cv, e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (p.on && !e.first) { p.vx = x - p.x; p.vy = y - p.y; } p.x = x; p.y = y; p.on = true; }, () => { p.on = false; p.vx = p.vy = 0; });
   }
   new ResizeObserver(fit).observe(cv);
 }

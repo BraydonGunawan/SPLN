@@ -222,8 +222,8 @@ function tick(now) {
   asked = requestAnimationFrame(tick);
 }
 async function start() {
-  try { model = await LeafScene.slowly(build(canvas)); model.layout(ratio); await model.warm(); } catch (e) { box.classList.add('still'); if (window.Eco) Eco.slow(); return; } // no WebGL: the still picture stays
-  box.classList.add('live3d'); fit();
+  try { model = await LeafScene.slowly(build(canvas)); model.layout(ratio); await model.warm(); } catch (e) { box.classList.add('still'); return; } // this one scene did not build: its picture stays, and the rest of the page keeps its 3D
+  box.classList.add('live3d'); fit(); Eco.guard(canvas);
   new ResizeObserver(fit).observe(box); if (document.fonts) document.fonts.ready.then(fit);
   // Off screen, give the picture and shadow memory back
   new IntersectionObserver(es => { const on = es[es.length - 1].isIntersecting; if (on === awake) return; awake = on; if (on) fit(); else model.sleep(); }, { rootMargin: '35% 0px' }).observe(box);
@@ -235,8 +235,7 @@ async function start() {
     if (!h) { model.p.on = false; return; }
     Object.assign(model.p, { on: true, side: i, u: (x - h.x) / h.w });
   };
-  box.addEventListener('pointermove', at); box.addEventListener('pointerdown', at);
-  ['pointerleave', 'pointercancel'].forEach(n => box.addEventListener(n, () => { model.p.on = false; }));
+  Eco.follow(box, at, () => { model.p.on = false; });
 }
 start(); // this file is only loaded when the visitor is a few screens away (boot.js)
 })();

@@ -36,7 +36,7 @@ const open = document.createElement('div'); open.className = 'shot opening'; ope
   const show = () => { asked = 0; glow.style.transform = `translate(${((x - 0.5) * 50).toFixed(2)}%,${((y - 0.5) * 50).toFixed(2)}%)`; glow.style.opacity = 1; };
   const aim = (a, b) => { x = clamp(a, 0, 1); y = clamp(b, 0, 1); if (!asked) asked = requestAnimationFrame(show); };
   const at = e => { const r = open.getBoundingClientRect(); aim((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
-  open.addEventListener('pointermove', at, { passive: true }); open.addEventListener('pointerdown', at, { passive: true });
+  Eco.follow(open, at);
   addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && scrollY < innerHeight * 0.5) aim(x + d * 0.12, y); });
 }
 const rows = [open];
@@ -68,6 +68,13 @@ if (Eco.still) $('.coins').closest('figure').querySelectorAll('small').forEach(s
 $$('img[data-light]').forEach(i => { i.src = i.dataset.light; });
 
 const halves = $('.halves'); halves.classList.add('photo'); halves.querySelector('canvas').remove();
+// The lamp on the lab bench and the sunlight on the leaf: a pool of light over the picture that swings by itself until a cursor or finger takes it
+if (deck) halves.querySelectorAll('.half').forEach(half => {
+  const pool = document.createElement('i'); pool.className = 'pool'; half.prepend(pool); let asked = 0, x = 0, y = 0, rest = 0;
+  const show = () => { asked = 0; pool.style.transform = `translate(${x.toFixed(1)}%,${y.toFixed(1)}%)`; };
+  Eco.follow(half, e => { clearTimeout(rest); pool.classList.add('led'); const r = half.getBoundingClientRect(); x = (clamp((e.clientX - r.left) / r.width, 0, 1) - 0.5) * 50; y = (clamp((e.clientY - r.top) / r.height, 0.64, 0.9) - 0.5) * 50; if (!asked) asked = requestAnimationFrame(show); },
+    () => { clearTimeout(rest); rest = setTimeout(() => { pool.classList.remove('led'); pool.style.transform = ''; }, 6000); });
+});
 function place() {
   const tall = +upright.matches;
   // Read every size first and write afterwards, so the browser lays the page out once
