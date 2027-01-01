@@ -116,7 +116,7 @@ if (model) {
       let tx = x, ty = y;
       if (t.dir === 'above') ty = y - t.h - 40; else if (t.dir === 'below') ty = y + 40; else { tx = t.dir === 'left' ? x - t.w - 44 : x + 44; ty = y - t.h / 2; }
       ty = Math.max(ty, H < 560 ? 66 : 98);
-      const over = Math.max(0, tx + t.w + 12 - W);
+      const over = Math.max(H < 560 && t.mark === 'grain' ? 34 : 0, tx + t.w + 12 - W); // on a sideways phone this label moves over for its neighbour
       t.el.style.transform = `translate(${(tx - over).toFixed(1)}px,${ty.toFixed(1)}px)`;
       t.el.style.setProperty('--shift', over + 'px');
       const box = !tall && steps.find(s => !s.side && s.at === t.on); // on a narrow screen a label can end up behind the text box: leave it out
@@ -457,7 +457,8 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   let gone = 0;
   Eco.follow(box, e => { clearTimeout(gone); if (e.finger && k <= 0.98 && full) full(); if (k > 0.98) { const r = box.getBoundingClientRect(); show(Math.round((e.clientX - r.left - 6) / (r.width - 16) * 8)); } }, finger => { clearTimeout(gone); if (finger) gone = setTimeout(hide, 2400); else hide(); }); // after a touch the number stays a moment, so the finger isn't in the way
   box.addEventListener('blur', hide);
-  box.addEventListener('focus', () => { if (box.matches(':focus-visible')) show(cur); });
+  const keyed = () => { try { return box.matches(':focus-visible'); } catch (e) { return false; } }; // older Safari does not know this selector
+  box.addEventListener('focus', () => { if (keyed()) show(cur); });
   box.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); show(cur + (e.key === 'ArrowRight' ? 1 : -1)); } });
   new ResizeObserver(build).observe(box); build();
   if (k === 0) {
@@ -473,7 +474,7 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     let px = -1, py = -1;
     full = () => { tl.time(2.92); k = 1; fadeTo = 1; grow(); };
     Eco.follow(box, e => { if (e.clientX === px && e.clientY === py) return; px = e.clientX; py = e.clientY; stay(); idle = setTimeout(leave, 2500); }, finger => { if (!finger) leave(); });
-    box.addEventListener('focus', () => { if (box.matches(':focus-visible')) stay(); });
+    box.addEventListener('focus', () => { if (keyed()) stay(); });
     box.addEventListener('blur', leave);
     loop(box, tl, 0.3);
   }

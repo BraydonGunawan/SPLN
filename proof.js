@@ -136,7 +136,7 @@ function* build(canvas) { // pauses between parts, see slowly() in scene.js
   }
   const spots = {
     air: () => q.set(-2.75, 0.98, 0.6), food: () => q.set(-2.45, onLeaf(-2.45, 1.05, -0.05), 1.2),
-    mix: () => B.localToWorld(q.set(0.1, 0.3, RB)), screen: () => S.localToWorld(q.set(0, 1.08, 0.05)), dose: () => F.localToWorld(q.set(0.1, 0.07, 0.48)), coat: () => q.set(0.5, 1.3, 0.1)
+    mix: () => B.localToWorld(q.set(0.1, 0.5, RB)), screen: () => S.localToWorld(q.set(0, 1.08, 0.05)), dose: () => F.localToWorld(q.set(0.1, 0.07, 0.48)), coat: () => q.set(0.5, 1.3, 0.1)
   };
 
   const p = { on: false, x: 0, y: 0 }, ray = V();
@@ -206,12 +206,10 @@ function paint() {
 function fit() {
   if (!awake) return;
   model.layout(ratio); paint();
-  const spots = tags.map(e => {
-    const [x, y] = model.where(+e.dataset.half, e.dataset.at), up = model.stacked, L = +(up && e.dataset.pgap || e.dataset.gap), lead = +(up && e.dataset.plead || e.dataset.lead || 22), w = e.offsetWidth, h = e.offsetHeight;
-    return { e, x, y, w, h, X: clamp(x - lead, 12, box.clientWidth - w - 12), Y: e.dataset.dir === 'above' ? y - h - L : Math.min(y + L, model.halves[+e.dataset.half].y + model.halves[+e.dataset.half].h - h - 10) };
-  });
-  for (const a of spots) for (const b of spots) if (a !== b && a.X < b.X && a.X + a.w + 8 > b.X && Math.abs(a.Y - b.Y) < a.h + 6) { if (b.X - a.w - 8 >= 12) a.X = b.X - a.w - 8; else a.Y = b.Y - a.h - 8; } // make room for a neighbour
-  spots.forEach(({ e, x, y, h, X, Y }) => { e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; e.style.setProperty('--x', (x - X).toFixed(1) + 'px'); e.style.setProperty('--y', (y - Y).toFixed(1) + 'px'); e.style.setProperty('--len', Math.abs(e.dataset.dir === 'above' ? y - Y - h : Y - y).toFixed(1) + 'px'); });
+  Eco.labels(tags.map(e => {
+    const [x, y] = model.where(+e.dataset.half, e.dataset.at), up = model.stacked, half = model.halves[+e.dataset.half], d = e.dataset;
+    return { e, x, y, w: e.offsetWidth, h: e.offsetHeight, lead: +(up && d.plead || d.lead || 22), gap: +(up && d.pgap || d.gap), above: (d.side || (d.side = d.dir)) === 'above', bottom: half.y + half.h };
+  }), box);
 }
 function tick(now) {
   asked = 0; if (!awake || (!show[0] && !show[1])) { last = 0; return; }

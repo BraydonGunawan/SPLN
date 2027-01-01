@@ -66,6 +66,26 @@ Eco.calm = Eco.still || (less && !play); if (Eco.calm) root.className += ' calm'
 Eco.motion = function (on) { var kept = false; try { if (on) localStorage.setItem('ecogen-motion', 'on'); else localStorage.removeItem('ecogen-motion'); kept = true; } catch (e) {} Eco.go(kept ? '' : ask, on && !kept); };
 /* Phones can take the graphics memory away, for example while another app is open. If it does not come back, build the model again once, and after that show the pictures instead of a frozen model */
 Eco.guard = function (c) { c.addEventListener('webglcontextlost', function () { var back = false; c.addEventListener('webglcontextrestored', function () { back = true; }, { once: true }); (function wait() { setTimeout(function () { if (back || left) return; if (document.hidden) return wait(); left = true; var again = false; try { again = sessionStorage.getItem('ecogen-again'); sessionStorage.setItem('ecogen-again', '1'); } catch (e) { again = true; } Eco.go(again ? 'auto' : ''); }, 3000); })(); }); };
+/* Place the labels of the known and prove scene so that none covers a dot, another label or the words.
+   Each item: e, the dot at x, y, its size w, h, lead (how far it starts left of the dot), gap, above, and the bottom it must stay over. */
+Eco.labels = function (items, box) {
+  var W = box.clientWidth, o = box.getBoundingClientRect(), hit = function (a, b, m) { return a.X < b.X + b.w + m && a.X + a.w + m > b.X && a.Y < b.Y + b.h + m && a.Y + a.h + m > b.Y; }, fit = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  var words = [].map.call(box.querySelectorAll('.half h2, .half p'), function (e) { var q = document.createRange(); q.selectNodeContents(e); var r = q.getBoundingClientRect(); return { X: r.left - o.left, Y: r.top - o.top, w: r.width, h: r.height }; });
+  items.forEach(function (a) {
+    a.X = fit(a.x - a.lead, 12, W - a.w - 12); a.low = a.bottom - a.h - 10; a.Y = a.above ? a.y - a.h - a.gap : Math.min(a.y + a.gap, a.low);
+    if (a.above && words.some(function (t) { return hit(a, t, 4); })) { a.Y = a.y - a.h - 14; if (words.some(function (t) { return hit(a, t, 4); })) { a.above = false; a.Y = Math.min(a.y + 22, a.low); } }
+  });
+  items.forEach(function (a) { items.forEach(function (b) { // make room for a neighbour on the right: beside it, or else one above the other
+    if (a === b || a.x > b.x || !hit(a, b, 6)) return;
+    if (b.X - a.w - 8 >= 12 && b.X - 22 > a.x) a.X = b.X - a.w - 8; else if (a.above) a.Y = b.Y - a.h - 8; else { b.Y = b.low; a.Y = Math.min(a.Y, b.Y - a.h - 8); }
+  }); });
+  items.forEach(function (a) { items.forEach(function (b) { if (a !== b && b.x > a.x && hit(a, { X: b.x - 5, Y: b.y - 5, w: 10, h: 10 }, 6)) a.X = Math.max(12, Math.min(a.X, b.x - a.w - 13)); }); });
+  items.forEach(function (a) { // the dot always stands clear of its own label, with a short line between them
+    if (!a.above && a.Y < a.y + 18) a.y = a.Y - 18;
+    a.e.setAttribute('data-dir', a.above ? 'above' : 'below'); var set = function (k, v) { a.e.style.setProperty(k, v.toFixed(1) + 'px'); };
+    a.e.style.transform = 'translate(' + a.X.toFixed(1) + 'px,' + a.Y.toFixed(1) + 'px)'; set('--x', a.x - a.X); set('--y', a.y - a.Y); set('--len', a.above ? a.y - a.Y - a.h : a.Y - a.y);
+  });
+};
 /* Follow a cursor or a finger over an element. Safari on iPhone ends its "pointer" messages as soon as it thinks a touch is a scroll,
    while "touch" messages keep coming. So a finger is followed by touch, and everything else by pointer.
    move(e): x and y on the screen, time, and whether it is a finger or has just arrived. leave(finger): gone or lifted. */
@@ -108,7 +128,9 @@ if (/TV|Tizen|Web0S|BRAVIA|AFT[A-Z]|CrKey|Roku/i.test(navigator.userAgent)) root
 function full() {
   var c = document.querySelector('#scene'), go = function () { load('main.js'); load('visuals.js', watch); lab(); };
   var opts = { small: innerWidth <= 800 || innerWidth / innerHeight < 0.85 || matchMedia('(pointer: coarse)').matches, calm: Eco.calm };
-  window.LeafScene && window.gsap ? LeafScene.prepare(c, opts).then(go, function () { Eco.go('auto'); }) : plain();
+  if (window.LeafScene && window.gsap) LeafScene.prepare(c, opts).then(go, function () { Eco.go('auto'); });
+  else if (window.gsap && ask !== 'auto') Eco.go('auto'); // a browser that cannot read the 3D code still gets the moving pictures
+  else plain();
 }
 /* The lab scene further down is fetched and built only when the visitor comes within a few screens of it */
 function lab() {
