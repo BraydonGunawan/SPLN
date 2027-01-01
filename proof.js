@@ -5,7 +5,7 @@
 const T = window.THREE, box = document.querySelector('.halves');
 if (!T || !window.LeafScene || !box) { if (box) box.classList.add('still'); return; }
 const { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, join, ico, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } = LeafScene.kit;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
+const calm = window.Eco ? Eco.calm : matchMedia('(prefers-reduced-motion: reduce)').matches, coarse = matchMedia('(pointer: coarse)').matches;
 const FLOOR = -1.52, TAU = Math.PI * 2;
 
 /* Something you can move from side to side (0 to 1). When you let go it carries on from right there, picking up speed gently. */
