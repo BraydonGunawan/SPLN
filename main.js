@@ -2,11 +2,11 @@
 (function () {
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const lite = !!(window.Eco && Eco.lite), calm = lite || matchMedia('(prefers-reduced-motion: reduce)').matches; // the light version keeps still
+const lite = !!(window.Eco && Eco.lite), calm = (lite && Eco.still) || matchMedia('(prefers-reduced-motion: reduce)').matches; // the weakest computers keep still
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const root = document.documentElement;
 const hasGsap = !!window.gsap;
-if (hasGsap) gsap.ticker.lagSmoothing(0);
+if (hasGsap) { gsap.ticker.lagSmoothing(0); if (lite) gsap.ticker.fps(30); }
 // Runs a looping animation only while it is on screen, from the start each time it comes back
 const loop = (el, tl, at = 0.35) => new IntersectionObserver(es => { const e = es[es.length - 1]; if (e.isIntersecting) tl.restart(); else tl.pause(); }, { threshold: at }).observe(el);
 
@@ -19,7 +19,7 @@ if (typeof MEDIA !== 'undefined') MEDIA.filter(m => m.src).forEach(m => {
 /* ---------- The 3D model ---------- */
 const canvas = $('#scene'), stage = $('.stage'), track = $('.track');
 const upright = () => innerWidth <= 800 || innerWidth / innerHeight < 0.85;
-let model = null;
+let model = null, awake = false; // awake: this whole file has run
 try {
   if (hasGsap && window.LeafScene) model = LeafScene.create(canvas, { small: upright() || matchMedia('(pointer: coarse)').matches, calm });
 } catch (e) { model = null; }
@@ -49,7 +49,7 @@ if (model) {
     tags.forEach(t => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; t.dir = (tall && t.el.dataset.pside) || t.el.dataset.side || 'above'; t.el.dataset.dir = t.dir; });
   };
   measure();
-  requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('drawn')));
+  requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('drawn'); setTimeout(model.warm, 500); }));
   new ResizeObserver(() => { if (!seen) return; measure(); if (prev) model.frame(prev); }).observe(stage); // redraw at once, so a resize never flashes empty
   if (document.fonts) document.fonts.ready.then(measure);
 
@@ -59,6 +59,12 @@ if (model) {
   const aim = e => { touched = true; busyTill = e.timeStamp + 400; view.mx = clamp((e.clientX / innerWidth) * 2 - 1, -1, 1); view.my = clamp(1 - (e.clientY / innerHeight) * 2, -0.6, 1); };
   addEventListener('pointermove', aim, { passive: true });
   addEventListener('pointerdown', aim, { passive: true });
+  // A finger lifts off: after a moment the light slowly starts to swing again by itself
+  let freed = 0, own = 1; const let_go = e => { if (e.pointerType !== 'mouse') freed = performance.now() + 2200; };
+  addEventListener('pointerup', let_go, { passive: true }); addEventListener('pointercancel', let_go, { passive: true });
+  addEventListener('pointerdown', () => { freed = 0; }, { passive: true });
+  // Left and right on a TV remote or keyboard turn the light too
+  addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d || e.defaultPrevented || scrollY > room() * 0.5) return; touched = true; freed = performance.now() + 2200; view.mx = clamp(view.mx + d * 0.3, -1, 1); view.my = Math.max(view.my, 0.3); });
 
   let long = track.offsetHeight; new ResizeObserver(() => { long = track.offsetHeight; }).observe(track);
   const room = () => Math.max(1, (long - H) / 8); // page length of one step
@@ -74,7 +80,7 @@ if (model) {
   }, { rootMargin: '35% 0px' }).observe(track);
 
   gsap.ticker.add(time => {
-    if (!seen || document.hidden) { prev = 0; return; }
+    if (!awake || !seen || document.hidden) { prev = 0; return; }
     // Fast screens get every frame while you scroll or move the cursor, and 60 a second when nothing is happening
     if (prev && time - prev < 0.0145 && performance.now() > busyTill && !trip && Math.abs(goal() - drive.p) < 0.0004) return;
     // The page position decides where we are; a little lag makes wheel clicks feel smooth. Any spot between two steps is a real view.
@@ -88,7 +94,8 @@ if (model) {
     if (calm) s0 = Math.round(want); // reduced motion: cut between views, no flying camera
     // The camera lingers a touch at each step but never stops while you scroll
     const cell = Math.min(7, Math.floor(s0)), part = s0 - cell; let p = cell + part * 0.4 + part * part * (3 - 2 * part) * 0.6, only = -1;
-    if (!touched && !calm) { view.mx = Math.sin(time * 0.55) * 0.85; view.my = 0.5 + Math.sin(time * 0.37) * 0.3; }
+    if (touched && freed && performance.now() > freed) { touched = false; freed = 0; own = 0; }
+    if (!touched && !calm) { own = Math.min(1, own + dt / 3); view.mx += (Math.sin(time * 0.55) * 0.85 - view.mx) * own * own; view.my += (0.5 + Math.sin(time * 0.37) * 0.3 - view.my) * own * own; }
     view.p = p;
     if (trip) {
       trip.k = Math.min(1, trip.k + dt / trip.time); const k = trip.k, way = Math.sign(trip.b - trip.a);
@@ -159,6 +166,7 @@ if (model) {
   const toStep = n => {
     at = n = clamp(n, 0, 8); busy = true; began = performance.now(); queued = 0; if (slide) slide.kill(); pin = null;
     const y = Math.round(n * room());
+    if (!awake) { jump(y); drive.p = n; setTimeout(done, 250); return; } // nothing drawn yet: simply start there
     if (!calm && (trip || Math.abs(n - drive.p) > 1.05)) { jump(y); leap(n); return; }
     if (calm) { jump(y); setTimeout(done, 250); return; }
     const o = { y: scrollY }, far = Math.abs(y - o.y) / room();
@@ -448,4 +456,5 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     loop(box, tl, 0.3);
   }
 }
+awake = true;
 })();

@@ -129,7 +129,7 @@ h1 span { display: block; }
 .chart figcaption { font-size: 1.125rem; font-weight: 600; color: var(--ink); max-width: 26em; margin-bottom: 28px; }
 .chart small { display: block; margin-top: 20px; }
 .coins { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 3.4vw, 56px); max-width: 640px; }
-.coins canvas { display: block; width: 100%; aspect-ratio: 1 / 1.03; }
+.coins canvas { touch-action: pan-y; display: block; width: 100%; aspect-ratio: 1 / 1.03; }
 .coins p { margin-top: 12px; }
 .coins b { display: block; font-weight: 650; font-size: clamp(1.5rem, 2.3vw, 2.125rem); line-height: 1.1; letter-spacing: -0.035em; color: var(--ink); }
 #pour { display: block; width: 100%; height: clamp(320px, 48vh, 440px); touch-action: pan-y; }
@@ -333,3 +333,15 @@ footer .btn + .swap { display: block; margin-top: 14px; }
 .lite .flat-only { display: none; }
 .lite:not(.laid) .stage { height: 100vh; height: 100svh; min-height: 520px; padding: 0; overflow: hidden; background: var(--night); }
 .lite:not(.laid) .step, .lite:not(.laid) .call, .lite:not(.laid) .tags { display: none; }
+
+/* Pictures that change with the screen size take no space of their own */
+.dry picture, .home picture { display: contents; }
+/* A photo of the opening stands in until the live model is ready on top of it */
+.live .stage::before { content: ""; position: absolute; inset: 0; background: url(images/light/step-0.webp) 50% 100% / cover; transition: visibility 0s 700ms; }
+@media (max-aspect-ratio: 52/100) { .live .stage::before { background-image: url(images/light/step-0-tall.webp); } }
+.live.drawn .stage::before { visibility: hidden; }
+/* Light version: the spotlight that follows a cursor or finger */
+.glow { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; pointer-events: none; opacity: 0; transition: opacity 500ms var(--ease-out); background: radial-gradient(circle closest-side, transparent 22%, rgba(8, 20, 14, 0.26) 40%, rgba(8, 20, 14, 0.58) 72%, rgba(8, 20, 14, 0.66)); will-change: transform; }
+.lite .opening { touch-action: pan-y; }
+/* TVs: larger words, and a clear ring around what the remote has selected */
+.tv { font-size: 118%; } .tv :focus { outline: 4px solid var(--sun); outline-offset: 5px; }

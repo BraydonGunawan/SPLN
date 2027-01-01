@@ -60,6 +60,14 @@ function shellGeometry(rOut, rIn, amp, s, nTh, nPh) {
 }
 const inCut = (th, ph, pad) => th < CUT_TH + pad && ph > -pad && ph < CUT_PH + pad;
 
+/* Big jobs are written as generators that pause often. finish() runs one in a single go; slowly() spreads it over many short turns,
+   so the page keeps scrolling while a scene is being built. */
+const finish = g => { let r; do r = g.next(); while (!r.done); return r.value; };
+const slowly = g => new Promise((done, fail) => {
+  const turn = () => { const t = performance.now(); try { for (;;) { const r = g.next(); if (r.done) return done(r.value); if (performance.now() - t > 7) break; } } catch (e) { return fail(e); } setTimeout(turn, 4); };
+  turn();
+});
+
 /* Triangles that meet share their corner points, so the graphics card has far fewer points to work out */
 function weld(g) {
   const P = g.attributes.position, N = g.attributes.normal, seen = new Map(), pos = [], nor = [], idx = [];
@@ -291,16 +299,18 @@ const moleculeGeometry = arms => {
 const NO2 = [0.41, Math.PI - 0.41], NO3 = [Math.PI / 2, Math.PI * 7 / 6, Math.PI * 11 / 6];
 
 /* ---------- The granule ---------- */
-function buildGranule(small, hidden) {
+const buildGranule = (small, hidden) => finish(granuleParts(small, hidden));
+function* granuleParts(small, hidden) {
   const root = new T.Group(), outer = new T.Group(), mid = new T.Group(), core = new T.Group();
   root.add(outer, mid, core);
 
   // Photocatalyst coating: a thick skin of fine pale-yellow mineral grains
   const RO = 1.42, RM = 1.2, RC = 1.0;
   const skin = new T.Mesh(shellGeometry(RO, RM + 0.015, 0.09, 3, 90, 110), new T.MeshStandardMaterial({ color: '#d9bd72', roughness: 0.9, side: T.DoubleSide }));
-  skin.castShadow = skin.receiveShadow = true; outer.add(skin);
+  skin.castShadow = skin.receiveShadow = true; outer.add(skin); yield;
   const cols = ['#f4e3a8', '#efd88c', '#f9efcb', '#e7c86e', '#f6e7b4'], list = [], n = small ? 3400 : 6200;
   for (let i = 0; i < n; i++) {
+    if (i % 300 === 299) yield;
     const th = Math.acos(1 - 2 * (i + 0.5) / n), ph = (i * 2.399963) % (Math.PI * 2);
     if (inCut(th, ph, 0.015)) continue;
     const d = dirAt(th + (rnd() - 0.5) * 0.02, ph), r = (small ? 0.048 : 0.036) * (0.7 + rnd() * 0.75);
@@ -317,16 +327,16 @@ function buildGranule(small, hidden) {
       out.push({ p: d.clone().multiplyScalar(rr * lump(d, 0.09, s)), r: size * (0.6 + rnd() * 0.8), c: palette[rnd() * palette.length | 0] });
     }
   };
-  face(RM + 0.04, RO - 0.02, 3, small ? 800 : 1500, list, small ? 0.04 : 0.032, cols);
-  outer.add(grains(list, 1, new T.MeshStandardMaterial({ roughness: 0.72 }), hidden && (p => p.length() > RO * 0.9 && hidden(p))));
+  face(RM + 0.04, RO - 0.02, 3, small ? 800 : 1500, list, small ? 0.04 : 0.032, cols); yield;
+  outer.add(grains(list, 1, new T.MeshStandardMaterial({ roughness: 0.72 }), hidden && (p => p.length() > RO * 0.9 && hidden(p)))); yield;
 
   // Micronutrients and dispersant
   const m = new T.Mesh(shellGeometry(RM, RC + 0.02, 0.05, 9, 70, 90), new T.MeshStandardMaterial({ color: '#2f7d4a', roughness: 0.62, side: T.DoubleSide }));
-  m.castShadow = m.receiveShadow = true; mid.add(m);
+  m.castShadow = m.receiveShadow = true; mid.add(m); yield;
   const specks = [], sc = ['#e7a9a0', '#dfe6ea', '#4a5d74', '#66b27a', '#8fcf9a'];
   face(RC + 0.05, RM - 0.03, 9, 420, specks, 0.02, sc);
   for (let i = 0; i < 900; i++) { const th = Math.acos(1 - 2 * rnd()), ph = rnd() * 6.283; if (!inCut(th, ph, 0.02)) { rnd(); rnd(); } } // keeps the crystal's shape, which comes from the numbers that follow
-  mid.add(grains(specks, 2, new T.MeshStandardMaterial({ roughness: 0.5 })));
+  mid.add(grains(specks, 2, new T.MeshStandardMaterial({ roughness: 0.5 }))); yield;
 
   // Ammonium sulfate core: pale, faceted crystal
   const cm = new T.MeshPhysicalMaterial({ color: '#f1f4f2', roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 });
@@ -472,15 +482,18 @@ function studio(renderer) {
 }
 
 /* ---------- Putting it together ---------- */
-function create(canvas, opts) {
+let ready = null; // a model built ahead of time by prepare()
+const create = (canvas, opts) => { const r = ready; ready = null; return r || finish(assemble(canvas, opts)); };
+const prepare = (canvas, opts) => slowly(assemble(canvas, opts)).then(m => Promise.race([m.renderer.compileAsync(m.scene, m.camera), new Promise(f => setTimeout(f, 5000))]).catch(() => {}).then(() => { ready = m; })); // shader programs are made in the background too
+function* assemble(canvas, opts) {
   const small = !!opts.small, calm = !!opts.calm;
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.keep });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-  renderer.localClippingEnabled = true;
+  renderer.localClippingEnabled = true; renderer.debug.checkShaderErrors = false; // that check makes the page wait
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, 0.1, 120);
-  scene.environment = studio(renderer);
+  yield; scene.environment = studio(renderer); yield;
 
   const res = small ? 1024 : 2048;
   const spot = new T.SpotLight('#fff0cf', 0, 0, 0.36, 0.55, 0);
@@ -493,7 +506,7 @@ function create(canvas, opts) {
 
   // The camera only ever looks from the front and the right, so grains far round the back and left are never seen
   const from = [[0.03, 0.12, 1], [0.2, 0.2, 1], [0.5, 0.46, 1], [0.95, 0.5, 0.78]].map(k => V(...k).normalize()), unseen = p => from.every(d => p.dot(d) < -0.5 * p.length());
-  const leaf = buildLeaf(), gran = buildGranule(small, unseen), fac = buildFactory(), sun = buildSun();
+  const leaf = buildLeaf(); yield; const gran = yield* granuleParts(small, unseen); yield; const fac = buildFactory(); yield; const sun = buildSun(); yield;
   gran.root.add(fac.g);
   scene.add(leaf.mesh, gran.root, sun.g);
   const spotBeam = beam('#ffe9b0', 0.12, 1.75, 0.2), sunBeam = beam('#ffd65c', 1, 1, 0.42);
@@ -536,9 +549,9 @@ function create(canvas, opts) {
     return m;
   };
   const R1 = Array.from({ length: 600 }, () => [rnd(), rnd(), rnd(), rnd()]);
-  const NI = 34, NS = 46, smoke = molecules(NI, NO2, fac.g), stored = molecules(NS, NO3, fac.g);
+  const NI = 34, NS = 46, smoke = molecules(NI, NO2, fac.g), stored = molecules(NS, NO3, fac.g); yield;
   const NB = 230, bed = pool(NB, '#f0d679', 4, 0.8, true); bed.castShadow = bed.receiveShadow = true;
-  const NG = 54, gas = molecules(NG, NO2), nit = molecules(NG, NO3);
+  const NG = 54, gas = molecules(NG, NO2), nit = molecules(NG, NO3); yield;
   gas.castShadow = nit.castShadow = true;
   const drops = [], ND = 15;
   const dg = new T.SphereGeometry(1, 32, 20);
@@ -749,8 +762,14 @@ function create(canvas, opts) {
   const where = name => { const v = marks[name]().project(camera); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
   // Off screen, give the picture and shadow memory back
   function sleep() { renderer.setSize(1, 1, false); [spot, day].forEach(l => { if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }); }
-  return { view, frame, leap, get world() { return world; }, resize, sleep, where, renderer, scene, camera };
+  /* After the opening is on screen: get the other steps ready in the background, so the first visit to each one doesn't stall */
+  function warm() {
+    const go = window.requestIdleCallback || (f => setTimeout(f, 60)), maps = [];
+    scene.traverse(n => { const m = n.material; if (m) for (const k of ['map', 'bumpMap']) if (m[k] && !maps.includes(m[k])) maps.push(m[k]); });
+    (function next() { const t = maps.pop(); if (t) { renderer.initTexture(t); go(next); } })();
+  }
+  return { view, frame, leap, warm, get world() { return world; }, resize, sleep, where, renderer, scene, camera };
 }
 
-window.LeafScene = { create, buildGranule, studio, kit: { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, grains, join, ico, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } };
+window.LeafScene = { create, prepare, buildGranule, granuleParts, slowly, studio, kit: { V, mix, clamp, smooth, rnd, beam, glass, dewGlass, grains, join, ico, grainGeometry, moleculeGeometry, NO2, NO3, buildLeaf, leafY, leafHalf, buildSun } };
 })();

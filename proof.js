@@ -19,12 +19,12 @@ function glider(u, speed) {
   } };
 }
 
-function build(canvas) {
+function* build(canvas) { // pauses between parts, see slowly() in scene.js
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.debug.checkShaderErrors = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(28, 1, 0.5, 80);
-  scene.environment = LeafScene.studio(renderer);
+  yield; scene.environment = LeafScene.studio(renderer); yield;
   const day = new T.Group(), lab = new T.Group(); scene.add(day, lab);
   const std = (color, roughness, metalness) => new T.MeshStandardMaterial({ color, roughness, metalness: metalness || 0 });
   const add = (to, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
@@ -38,21 +38,23 @@ function build(canvas) {
   };
 
   // The granule sits on the line between the two halves
-  const gran = LeafScene.buildGranule(true, p => p.z * 0.94 + p.y * 0.3 < -0.3 * p.length()); gran.root.rotation.set(0.1, 0.12, 0.04); scene.add(gran.root);
+  const gran = yield* LeafScene.granuleParts(true, p => p.z * 0.94 + p.y * 0.3 < -0.3 * p.length()); gran.root.rotation.set(0.1, 0.12, 0.04); scene.add(gran.root);
 
   /* ----- Known: daylight, a leaf, air and plant food ----- */
-  const leaf = buildLeaf(), tilt = new T.Group(); tilt.rotation.y = 0.2; tilt.add(leaf.mesh); day.add(tilt);
+  yield; const leaf = buildLeaf(), tilt = new T.Group(); tilt.rotation.y = 0.2; tilt.add(leaf.mesh); day.add(tilt);
   leaf.u.uK.value.set(0, 0, 0); leaf.u.uFlow.value = 1;
   const onLeaf = (x, z, up) => { const c = Math.cos(0.2), s = Math.sin(0.2), lx = x * c - z * s, lz = x * s + z * c; return leafY(lx, lz) + (up || 0); };
   const sun = buildSun(), rays = beam('#ffd65c', 1, 1, 0.5); sun.g.scale.setScalar(0.33); day.add(sun.g, rays);
   const R = Array.from({ length: 260 }, () => [rnd(), rnd(), rnd(), rnd()]);
   const mm = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32 });
   const NG = 12, gas = many(day, NG + 1, moleculeGeometry(NO2), mm()), nit = many(day, NG + 1, moleculeGeometry(NO3), mm()); gas.castShadow = nit.castShadow = true;
+  yield;
   const dg = new T.SphereGeometry(1, 48, 32);
   [[-1.75, 1.15, 0.2], [-2.35, 0.7, 0.11], [-1.35, 1.6, 0.09], [-3.1, 0.95, 0.15], [-2.75, 1.45, 0.07], [-3.7, 0.4, 0.1]].forEach(([x, z, s]) => { const m = new T.Mesh(dg, dewGlass()); m.position.set(x, onLeaf(x, z, s * 0.34), z); m.scale.set(s, s * 0.62, s); m.renderOrder = 6; day.add(m); });
   const crumbs = many(day, 70, grainGeometry(3), std('#f0d679', 0.8)); crumbs.castShadow = crumbs.receiveShadow = true;
   for (let i = 0; i < 70; i++) { const a = R[i][0] * TAU, d = 1.05 + R[i][1] * R[i][1] * 1.7, x = Math.cos(a) * d * 1.25, z = 0.2 + Math.sin(a) * d * 0.8, s = 0.018 + R[i][2] * R[i][2] * 0.045; crumbs.put(i, x, onLeaf(x, z, s * 0.4), z, s); }
 
+  yield;
   /* ----- Still to prove: a lab bench at night ----- */
   const bench = add(lab, new T.BoxGeometry(30, 0.4, 7.4), std('#26382f', 0.42), 0, FLOOR - 0.2, 1.1); bench.castShadow = false;
   const steel = std('#c3cdca', 0.28, 0.9), dark = std('#14241c', 0.45, 0.3), green = std('#1f6b3a', 0.4), sunny = std('#eebb35', 0.42);
@@ -66,10 +68,12 @@ function build(canvas) {
   back.renderOrder = 1; wat.renderOrder = 3; lid.renderOrder = 4; front.renderOrder = 5; B.add(back, wat, lid, front);
   const lip = new T.Mesh(new T.TorusGeometry(RB + 0.05, 0.014, 12, 90), glass('#eefaf6', 0.45, 0.6)); lip.rotation.x = Math.PI / 2; lip.position.y = HB; lip.renderOrder = 6; B.add(lip);
   for (let i = 0; i < 5; i++) { const w = i % 2 ? 0.16 : 0.28, m = new T.Mesh(new T.CylinderGeometry(RB + 0.004, RB + 0.004, 0.012, 20, 1, true, 0.62, w), new T.MeshBasicMaterial({ color: '#e8f4ef', transparent: true, opacity: 0.75, side: T.DoubleSide })); m.position.y = 0.3 + i * 0.16; m.renderOrder = 7; B.add(m); }
+  yield;
   const NW = 200, mix1 = many(B, NW, grainGeometry(1), std('#f3dc88', 0.7)), mix2 = many(B, 60, ico(1), std('#5fbf7c', 0.5));
   const rod = add(B, cyl(0.034, 0.034, 2.06, 20), std('#f2faf7', 0.12, 0), 0, 0, 0);
   const stick = glider(0.3, 2.6); let stir = 1, free = 0;
 
+  yield;
   // Lamp: the light you steer
   const base = V(3.0, FLOOR, -1.5), head = new T.Group(), neck = V(2.15, 1.5, -0.75);
   add(lab, cyl(0.42, 0.46, 0.09), green, base.x, base.y + 0.045, base.z);
@@ -81,12 +85,14 @@ function build(canvas) {
   add(head, new T.SphereGeometry(0.075, 24, 16), steel, 0, 0, -0.17);
   const shine = beam('#ffe9b0', 0.32, 1.5, 0.3); lab.add(shine);
 
+  yield;
   // Sprayer strainer: a fine metal screen
   const S = new T.Group(); S.position.set(3.7, FLOOR, -0.7); lab.add(S);
   add(S, cyl(0.27, 0.27, 0.16, 6), sunny, 0, 0.08, 0); add(S, cyl(0.2, 0.22, 0.1), dark, 0, 0.2, 0); add(S, cyl(0.19, 0.19, 0.07), sunny, 0, 0.98, 0); add(S, cyl(0.08, 0.13, 0.1), sunny, 0, 1.06, 0);
   for (let i = 0; i < 20; i++) ring(S, 0.17, 0.0055, steel, 0, 0.27 + i * 0.036, 0);
   for (let i = 0; i < 30; i++) add(S, cyl(0.0055, 0.0055, 0.72, 6), steel, Math.cos(i * TAU / 30) * 0.17, 0.6, Math.sin(i * TAU / 30) * 0.17);
 
+  yield;
   // A small plot of crop
   const F = new T.Group(); F.position.set(3.95, FLOOR, 0.95); F.rotation.y = -0.3; lab.add(F);
   add(F, new T.BoxGeometry(1.25, 0.14, 0.95), std('#5b4130', 0.95), 0, 0.07, 0);
@@ -98,6 +104,7 @@ function build(canvas) {
 
   join(lab, [B, head]);
 
+  yield;
   /* ----- Light ----- */
   const sunlight = new T.DirectionalLight('#fff3d9', 0), lamp = new T.SpotLight('#ffe9c0', 0, 0, 0.42, 0.7, 0), hemi = new T.HemisphereLight('#dfeefa', '#5d7f4d', 0), rim = new T.DirectionalLight('#9fc7d6', 0);
   for (const l of [sunlight, lamp]) { l.castShadow = true; l.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.02; l.shadow.radius = 4; l.shadow.autoUpdate = false; }
@@ -183,15 +190,22 @@ function build(canvas) {
   // Where a 3D point lands on the page, inside the box
   function where(i, name) { const [x, y, w, h] = look(i); q.copy(spots[name]()).project(cam); return [x + (q.x * 0.5 + 0.5) * w, y + (-q.y * 0.5 + 0.5) * h]; }
   function sleep() { renderer.setSize(1, 1, false); [sunlight, lamp].forEach(l => { if (l.shadow.map) { l.shadow.map.dispose(); l.shadow.map = null; } }); }
-  return { frame, layout, where, sleep, p, get halves() { return halves; }, get stacked() { return stacked; } };
+  // Shader programs are made in the background before the first picture is drawn
+  const warm = () => { look(0); return Promise.race([renderer.compileAsync(scene, cam), new Promise(f => setTimeout(f, 4000))]).catch(() => {}); };
+  return { frame, layout, warm, where, sleep, p, get halves() { return halves; }, get stacked() { return stacked; } };
 }
 
 /* ---------- On the page ---------- */
 const canvas = box.querySelector('canvas'), tags = [...box.querySelectorAll('.chip')];
 let model = null, last = 0, asked = 0, ratio = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2), slow = 0, frames = 0, show = [true, true], awake = true;
+// Draws one half per turn while the scene is still out of sight, and both at once when it is on screen
+function paint() {
+  const b = box.getBoundingClientRect(); if (calm || (b.top < innerHeight && b.bottom > 0)) { model.frame(0, [true, true]); return; }
+  requestAnimationFrame(() => { if (!awake) return; model.frame(0, [true, false]); requestAnimationFrame(() => { if (awake) model.frame(0, [false, true]); }); });
+}
 function fit() {
   if (!awake) return;
-  model.layout(ratio); model.frame(0, [true, true]);
+  model.layout(ratio); paint();
   const spots = tags.map(e => {
     const [x, y] = model.where(+e.dataset.half, e.dataset.at), up = model.stacked, L = +(up && e.dataset.pgap || e.dataset.gap), lead = +(up && e.dataset.plead || e.dataset.lead || 22), w = e.offsetWidth, h = e.offsetHeight;
     return { e, x, y, w, h, X: clamp(x - lead, 12, box.clientWidth - w - 12), Y: e.dataset.dir === 'above' ? y - h - L : Math.min(y + L, model.halves[+e.dataset.half].y + model.halves[+e.dataset.half].h - h - 10) };
@@ -207,8 +221,8 @@ function tick(now) {
   if (dt) { frames++; if (dt > 0.034) slow++; if (frames === 50) { if (slow > 25 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.75); fit(); } frames = slow = 0; } }
   asked = requestAnimationFrame(tick);
 }
-function start() {
-  try { model = build(canvas); } catch (e) { box.classList.add('still'); if (window.Eco) Eco.slow(); return; } // no WebGL: the still picture stays
+async function start() {
+  try { model = await LeafScene.slowly(build(canvas)); model.layout(ratio); await model.warm(); } catch (e) { box.classList.add('still'); if (window.Eco) Eco.slow(); return; } // no WebGL: the still picture stays
   box.classList.add('live3d'); fit();
   new ResizeObserver(fit).observe(box); if (document.fonts) document.fonts.ready.then(fit);
   // Off screen, give the picture and shadow memory back
@@ -224,5 +238,5 @@ function start() {
   box.addEventListener('pointermove', at); box.addEventListener('pointerdown', at);
   ['pointerleave', 'pointercancel'].forEach(n => box.addEventListener(n, () => { model.p.on = false; }));
 }
-new IntersectionObserver((es, io) => { if (es.some(e => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '120% 0px' }).observe(box);
+start(); // this file is only loaded when the visitor is a few screens away (boot.js)
 })();

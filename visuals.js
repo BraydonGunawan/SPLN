@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const calm = !!(window.Eco && Eco.lite) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lite = !!(window.Eco && Eco.lite), calm = (lite && Eco.still) || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, f) => a + (b - a) * f;
 const smooth = (a, b, v) => { const f = clamp((v - a) / (b - a)); return f * f * (3 - 2 * f); };
 const TAU = Math.PI * 2;
@@ -19,7 +19,7 @@ function live(cv, setup, draw, still = 5) {
     setup(W, H, r);
     if (calm) { t = still; once(1); } else once(0); // without motion: one drawing of the finished picture
   };
-  const tick = now => { ask = 0; if (!seen) return; const dt = last ? Math.min(0.04, (now - last) / 1000) : 0; last = now; if (W && !document.hidden) { t += dt; once(dt); } ask = requestAnimationFrame(tick); };
+  const tick = now => { ask = 0; if (!seen) return; if (lite && last && now - last < 30) { ask = requestAnimationFrame(tick); return; } const dt = last ? Math.min(0.04, (now - last) / 1000) : 0; last = now; if (W && !document.hidden) { t += dt; once(dt); } ask = requestAnimationFrame(tick); };
   if (!calm) {
     new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; last = 0; if (seen && !ask) ask = requestAnimationFrame(tick); }, { rootMargin: '60px' }).observe(cv);
     cv.addEventListener('pointermove', e => { const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (p.on) { p.vx = x - p.x; p.vy = y - p.y; } p.x = x; p.y = y; p.on = true; });
