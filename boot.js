@@ -3,19 +3,22 @@
    Written in plain old JavaScript so that old browsers can read it. */
 (function () {
 'use strict';
+var FRESH = 1798783200000; // automatic choices made on an iPhone before this came from a check that was too strict, so they are forgotten
 var KEY = 'ecogen-version', DAY = 864e5, root = document.documentElement, q = location.search;
+// iPhones and iPads (an iPad says it is a Mac, but a Mac has no touch screen). All of them can run moving pictures, so they never get the still version
+var apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 var save = function (v) { try { localStorage.setItem(KEY, v + ':' + Date.now()); return true; } catch (e) { return false; } };
-var saved = function () { try { var s = (localStorage.getItem(KEY) || '').split(':'); return (s[0] === 'auto' || s[0] === 'still') && Date.now() - s[1] > 7 * DAY ? '' : s[0]; } catch (e) { return ''; } }; // an automatic choice is tried again after a week
+var saved = function () { try { var s = (localStorage.getItem(KEY) || '').split(':'); if (apple && (s[0] === 'still' || (s[0] === 'auto' && s[1] < FRESH))) return ''; return (s[0] === 'auto' || s[0] === 'still') && Date.now() - s[1] > (apple ? 1 : 7) * DAY ? '' : s[0]; } catch (e) { return ''; } }; // an automatic choice is tried again after a week, or a day on an iPhone
 
 /* Too slow for anything that keeps moving? Then the light version also holds its charts still */
 function tired() {
   var n = navigator, best = 1e9;
-  if (n.hardwareConcurrency && n.hardwareConcurrency <= 2 && !/iP(hone|ad|od)/.test(n.userAgent)) return 'small processor';
+  if (n.hardwareConcurrency && n.hardwareConcurrency <= 2) return 'small processor';
   if (!window.IntersectionObserver || !window.ResizeObserver || !window.Promise || !window.PointerEvent) return 'old browser';
-  // A short sum: a few thousandths of a second on a normal computer
-  for (var r = 0; r < 3; r++) { var t = performance.now(), x = r + 1; for (var i = 0; i < 600000; i++) x = (x * 16807 + i) % 2147483647; best = Math.min(best, performance.now() - t + (x < 0 ? 1 : 0)); }
+  // A short sum: a few thousandths of a second on a normal computer. Whole numbers only, so Chrome, Firefox and Safari all need about the same time for it
+  for (var r = 0; r < 3; r++) { var t = performance.now(), x = r + 1; for (var i = 0; i < 3e6; i++) x = (Math.imul(x, 16807) + i) | 0; best = Math.min(best, performance.now() - t + (x === 7 ? 0.01 : 0)); }
   Eco.sum = best;
-  return best > 18 ? 'slow processor' : '';
+  return best > 12 ? 'slow processor' : '';
 }
 /* Why this computer should get the light version, or '' if it looks strong enough */
 function weak() {
@@ -35,31 +38,41 @@ function weak() {
 var Eco = window.Eco = { lite: false, still: false, why: '', at: '' };
 var ask = (q.match(/[?&]view=(\w+)/) || [])[1] || '', place = (q.match(/[?&]at=([\w-]+)/) || [])[1] || '';
 if (ask === 'light' || ask === 'full' || ask === 'auto' || ask === 'still') { if (save(ask) && saved() === ask) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {} } else ask = saved();
-if (ask !== 'full') { var low = ask === 'still' ? 'ran slowly here before' : tired(); Eco.still = !!low; Eco.why = ask === 'light' ? 'chosen by hand' : ask === 'auto' ? 'ran slowly here before' : low || weak(); }
+if (ask !== 'full') { var low = ask === 'still' ? 'ran slowly here before' : apple ? '' : tired(); Eco.still = !!low; Eco.why = ask === 'light' ? 'chosen by hand' : ask === 'auto' ? 'ran slowly here before' : low || weak(); }
 Eco.lite = !!Eco.why; Eco.at = place;
+if (place && !/[?&](view|motion)=/.test(q)) try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
 root.className += Eco.lite ? ' lite' : ' live'; // set before anything is drawn, so the first thing on screen is already the dark opening
 function plain() { root.className = ''; var i = document.querySelector('.flat-only'); if (i) i.src = i.getAttribute('data-src'); } // a file did not arrive: show the page as simple text and pictures
 
 /* Opens the other version at the same place on the page */
-Eco.go = function (v) {
+Eco.go = function (v, moving) {
   var at = '0', s = document.querySelectorAll('.shot, main > section:not(#model), footer'), t = document.querySelector('.track');
   if (!Eco.lite && t && t.getBoundingClientRect().bottom > innerHeight * 0.6) at = Math.round(8 * Math.min(1, Math.max(0, -t.getBoundingClientRect().top / Math.max(1, t.offsetHeight - innerHeight))));
+  else if (Eco.deck && Eco.deck.step() >= 0) at = '' + Eco.deck.step();
   else for (var i = 0; i < s.length; i++) if (s[i].getBoundingClientRect().top <= innerHeight * 0.45) at = s[i].getAttribute('data-n') || 'part-' + i;
   if (/^part-/.test(at)) { var name = s[+at.slice(5)], all = document.querySelectorAll('main > section:not(#model), footer'); for (var k = 0; k < all.length; k++) if (all[k] === name) at = 'part-' + k; }
-  location.replace(location.pathname + '?view=' + v + '&at=' + at);
+  location.replace(location.pathname + '?' + (v ? 'view=' + v + '&' : '') + 'at=' + at + (moving ? '&motion=on' : ''));
 };
 Eco.back = function (goTo) { // called once the page is laid out
   if (!Eco.at) return; var at = Eco.at; Eco.at = '';
   if (/^part-/.test(at)) { var e = document.querySelectorAll('main > section:not(#model), footer')[+at.slice(5)]; if (e) scrollTo(0, Math.round(e.getBoundingClientRect().top + pageYOffset)); } else if (+at) goTo(+at);
 };
+/* A phone or computer set to "reduce motion" gets a calm page, and a button to play the animations here anyway. The choice is kept on that device. */
+var less = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, play = false;
+try { play = localStorage.getItem('ecogen-motion') === 'on'; } catch (e) {}
+if (/[?&]motion=on/.test(q)) play = true;
+Eco.calm = Eco.still || (less && !play); if (Eco.calm) root.className += ' calm';
+Eco.motion = function (on) { var kept = false; try { if (on) localStorage.setItem('ecogen-motion', 'on'); else localStorage.removeItem('ecogen-motion'); kept = true; } catch (e) {} Eco.go(kept ? '' : ask, on && !kept); };
+/* Phones can take the graphics memory away. If it does not come back, show the pictures instead of a frozen model */
+Eco.guard = function (c) { c.addEventListener('webglcontextlost', function () { var back = false; c.addEventListener('webglcontextrestored', function () { back = true; }, { once: true }); (function wait() { setTimeout(function () { if (back || left) return; if (document.hidden) return wait(); left = true; Eco.go('auto'); }, 3000); })(); }); };
 var left = false;
-Eco.slow = function () { if (left || ask === 'full' || Eco.still) return; left = true; Eco.go(Eco.lite ? 'still' : 'auto'); };
+Eco.slow = function () { if (left || ask === 'full' || Eco.still || (apple && Eco.lite)) return; left = true; Eco.go(Eco.lite ? 'still' : 'auto'); };
 
 /* If frames keep coming late, step down: from 3D to pictures, then from moving charts to still ones. The full version is left alone when it was chosen by hand. */
 function watch() {
-  if (ask === 'full' || Eco.still) return;
-  var last = 0, gaps = [], late = 0, skip = 6;
-  document.addEventListener('visibilitychange', function () { last = 0; gaps = []; late = 0; skip = 6; });
+  if (ask === 'full' || Eco.still || (apple && Eco.lite)) return;
+  var last = 0, gaps = [], late = 0, skip = apple ? 90 : 6, most = apple ? 12 : 5; // an iPhone gets time to settle, and a few hiccups are fine
+  document.addEventListener('visibilitychange', function () { last = 0; gaps = []; late = 0; skip = apple ? 90 : 6; });
   requestAnimationFrame(function f(now) {
     if (document.hidden) last = 0;
     else {
@@ -67,7 +80,7 @@ function watch() {
       if (skip > 0) skip--;
       else if (gap) {
         late = gap > 180 ? late + 1 : 0; gaps.push(gap > 55 ? 1 : 0); if (gaps.length > 60) gaps.shift();
-        if (late >= 5 || (gaps.length === 60 && gaps.reduce(function (a, b) { return a + b; }, 0) >= 45)) { Eco.slow(); return; }
+        if (late >= most || (gaps.length === 60 && gaps.reduce(function (a, b) { return a + b; }, 0) >= 45)) { Eco.slow(); return; }
       }
     }
     requestAnimationFrame(f);
@@ -81,7 +94,7 @@ if (/TV|Tizen|Web0S|BRAVIA|AFT[A-Z]|CrKey|Roku/i.test(navigator.userAgent)) root
 /* The model is built in short turns while the opening already shows; then the rest of the page comes to life */
 function full() {
   var c = document.querySelector('#scene'), go = function () { load('main.js'); load('visuals.js', watch); lab(); };
-  var opts = { small: innerWidth <= 800 || innerWidth / innerHeight < 0.85 || matchMedia('(pointer: coarse)').matches, calm: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  var opts = { small: innerWidth <= 800 || innerWidth / innerHeight < 0.85 || matchMedia('(pointer: coarse)').matches, calm: Eco.calm };
   window.LeafScene && window.gsap ? LeafScene.prepare(c, opts).then(go, function () { Eco.go('auto'); }) : plain();
 }
 /* The lab scene further down is fetched and built only when the visitor comes within a few screens of it */
@@ -92,6 +105,8 @@ function lab() {
 document.addEventListener('DOMContentLoaded', function () {
   var b = document.querySelectorAll('.swap');
   for (var i = 0; i < b.length; i++) { b[i].hidden = false; b[i].textContent = Eco.lite ? 'Switch to the full 3D version' : 'Slow computer? Use the light version'; b[i].onclick = function () { Eco.go(Eco.lite ? 'full' : 'light'); }; }
+  var m = document.querySelectorAll('.play');
+  for (i = 0; i < m.length; i++) if (less && !Eco.still && (Eco.calm || m[i].parentNode.nodeName === 'FOOTER')) { m[i].hidden = false; m[i].textContent = Eco.calm ? 'Play animations' : 'Turn animations off'; m[i].onclick = function () { Eco.motion(Eco.calm); }; }
   first.forEach(function (f, i) { load(f, i < first.length - 1 ? null : Eco.lite ? watch : full); });
 });
 })();

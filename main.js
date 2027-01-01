@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const lite = !!(window.Eco && Eco.lite), calm = (lite && Eco.still) || matchMedia('(prefers-reduced-motion: reduce)').matches; // the weakest computers keep still
+const lite = !!(window.Eco && Eco.lite), calm = window.Eco ? Eco.calm : matchMedia('(prefers-reduced-motion: reduce)').matches; // the weakest computers keep still
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const root = document.documentElement;
 const hasGsap = !!window.gsap;
@@ -18,15 +18,15 @@ if (typeof MEDIA !== 'undefined') MEDIA.filter(m => m.src).forEach(m => {
 
 /* ---------- The 3D model ---------- */
 const canvas = $('#scene'), stage = $('.stage'), track = $('.track');
-const upright = () => innerWidth <= 800 || innerWidth / innerHeight < 0.85;
-let model = null, awake = false; // awake: this whole file has run
+const upright = () => (innerWidth <= 800 && innerWidth <= innerHeight) || innerWidth / innerHeight < 0.85;
+let hold = null, model = null, awake = false; // awake: this whole file has run
 try {
   if (hasGsap && window.LeafScene) model = LeafScene.create(canvas, { small: upright() || matchMedia('(pointer: coarse)').matches, calm });
 } catch (e) { model = null; }
 if (!model && !lite && window.Eco && window.LeafScene && hasGsap) { Eco.go('auto'); return; } // no WebGL: the light version shows pictures instead
 
 if (model) {
-  root.classList.add('live');
+  root.classList.add('live'); if (window.Eco) Eco.guard(canvas);
   const { view } = model, drive = { p: 0 };
 
   const night = [14, 32, 24], sky = [219, 232, 234];
@@ -118,10 +118,12 @@ if (model) {
       const [x, y] = model.where(t.mark);
       let tx = x, ty = y;
       if (t.dir === 'above') ty = y - t.h - 40; else if (t.dir === 'below') ty = y + 40; else { tx = t.dir === 'left' ? x - t.w - 44 : x + 44; ty = y - t.h / 2; }
-      ty = Math.max(ty, 98);
+      ty = Math.max(ty, H < 560 ? 66 : 98);
       const over = Math.max(0, tx + t.w + 12 - W);
       t.el.style.transform = `translate(${(tx - over).toFixed(1)}px,${ty.toFixed(1)}px)`;
       t.el.style.setProperty('--shift', over + 'px');
+      const box = !tall && steps.find(s => !s.side && s.at === t.on); // on a narrow screen a label can end up behind the text box: leave it out
+      if (box && tx - over < box.x + box.w + 4 && ty < box.y + box.h && ty + t.h > box.y) t.el.style.visibility = 'hidden';
     }
     // Lines from the text boxes
     for (const s of steps) {
@@ -223,8 +225,7 @@ if (model) {
   addEventListener('touchstart', () => { finger = true; }, { passive: true });
   ['touchend', 'touchcancel'].forEach(n => addEventListener(n, () => { finger = false; soon(); }, { passive: true }));
   addEventListener('scroll', () => { if (scrollY !== wasY) way = scrollY - wasY; wasY = scrollY; if (scrollY >= end() - 1) at = 8; grip(); soon(); }, { passive: true });
-  let wide = innerWidth, high = innerHeight;
-  addEventListener('resize', () => { const real = innerWidth !== wide || Math.abs(innerHeight - high) > 120; wide = innerWidth; high = innerHeight; if (real && !busy && scrollY < end() + H * 0.5 && at < 8) jump(Math.round(at * room())); });
+  hold = { step: () => scrollY > end() + 2 ? -1 : busy ? at : clamp(Math.round(spot()), 0, 8), go: n => { if (slide) { slide.kill(); slide = null; busy = false; } queued = 0; long = track.offsetHeight; measure(); at = n; if (!trip) drive.p = n; jump(Math.round(n * room())); } };
   grip();
 
   // From further down the page: bring the diagram back already showing the right step
@@ -239,9 +240,30 @@ if (model) {
   // On the way down and out: keep the step on screen and skip the others
   var leave = y => { if (calm || y <= end() || scrollY >= end() - 1) return; if (slide) slide.kill(); if (trip) { trip = null; view.leap = null; } slide = null; busy = false; queued = 0; pin = drive.p = Math.round(drive.p); pinned = performance.now(); jump(end()); };
 } else {
-  var goTo = n => { const e = $(`.shot[data-n="${n}"]`); scrollTo(0, n && e ? Math.round(e.getBoundingClientRect().top + scrollY - Math.max(0, (innerHeight - e.offsetHeight) / 2)) : 0); };
+  var goTo = n => { if (window.Eco && Eco.deck) return Eco.deck.go(n); const e = $(`.shot[data-n="${n}"]`); scrollTo(0, n && e ? Math.round(e.getBoundingClientRect().top + scrollY - Math.max(0, (innerHeight - e.offsetHeight) / 2)) : 0); };
 }
 if (window.Eco) Eco.back(goTo);
+
+/* ---------- Turning a phone or tablet: stay on the same step, or the same spot of the page ---------- */
+{
+  const keep = hold || (window.Eco && Eco.deck), parts = $$('.lite:not(.deck) .shot, main > section:not(#model), footer');
+  let wide = innerWidth, high = innerHeight, spot = null, turning = 0;
+  const note = () => {
+    if (innerWidth !== wide || performance.now() < turning) return;
+    const step = keep ? keep.step() : -1; if (step >= 0) { spot = { step }; return; }
+    const y = innerHeight * 0.3; spot = null;
+    for (const e of parts) { const b = e.getBoundingClientRect(); if (b.top <= y && b.bottom > y) spot = { e, f: (y - b.top) / b.height }; }
+  };
+  const back = () => {
+    if (!spot) return; if (spot.step >= 0) return keep.go(spot.step);
+    const b = spot.e.getBoundingClientRect(); scrollTo({ top: Math.round(scrollY + b.top + spot.f * b.height - innerHeight * 0.3), behavior: 'instant' });
+  };
+  addEventListener('scroll', note, { passive: true }); note();
+  addEventListener('resize', () => {
+    const turned = innerWidth !== wide || Math.abs(innerHeight - high) > 120; wide = innerWidth; high = innerHeight; if (!turned) return; // a phone's address bar sliding away is not a turn
+    turning = performance.now() + 500; back(); setTimeout(back, 120); setTimeout(back, 400); // phones report their new size in stages
+  });
+}
 const glide = y => { if (leave) leave(y); scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); };
 $$('[data-step]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); goTo(+b.dataset.step); }));
 $$('a[href^="#"]:not([data-step]):not(.skip)').forEach(a => a.addEventListener('click', e => {

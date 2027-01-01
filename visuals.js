@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const lite = !!(window.Eco && Eco.lite), calm = (lite && Eco.still) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const lite = !!(window.Eco && Eco.lite), calm = window.Eco ? Eco.calm : matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, f) => a + (b - a) * f;
 const smooth = (a, b, v) => { const f = clamp((v - a) / (b - a)); return f * f * (3 - 2 * f); };
 const TAU = Math.PI * 2;
@@ -71,7 +71,7 @@ $$('.coins canvas').forEach((cv, which) => {
   }, (c, W, H, t, dt, p) => {
     clock += dt; const T = 9.2, out = clock > T; if (clock > T + 1) start();
     tubes.forEach((q, k) => {
-      const top = floor - d * 11.4; c.save(); c.beginPath(); c.roundRect(q.x, -20, q.w, floor + 20, [0, 0, 10, 10]); c.clip();
+      const top = floor - d * 11.4; c.save(); c.beginPath(); if (c.roundRect) c.roundRect(q.x, -20, q.w, floor + 20, [0, 0, 10, 10]); else c.rect(q.x, -20, q.w, floor + 20); c.clip();
       const g = c.createLinearGradient(0, top - 20, 0, floor); g.addColorStop(0, 'rgba(207,224,217,0)'); g.addColorStop(0.35, 'rgba(207,224,217,.55)'); g.addColorStop(1, 'rgba(207,224,217,.9)'); c.fillStyle = g; c.fillRect(q.x, top - 20, q.w, floor);
       let n = 0, high = floor;
       for (const b of q.balls) {

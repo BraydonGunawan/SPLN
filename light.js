@@ -4,7 +4,7 @@
 'use strict';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const upright = matchMedia('(max-width: 800px), (max-aspect-ratio: 85/100)');
+const upright = matchMedia('(max-width: 800px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 85/100)');
 // Where each part sits in its picture, in percent: across, down. First the wide pictures, then the tall ones.
 const SPOTS = [{
   1: { whole: [37.8, 54.3], core: [57.3, 45.6], micro: [66.3, 49.8], coat: [65.2, 75.2] },
@@ -22,10 +22,11 @@ const HALVES = [
   { air: [21.1, 47.3, 22], food: [24.5, 91.9, 22], coat: [55.1, 40.6, 44], mix: [76.7, 86.7, 150], screen: [84.4, 64.6, 60], dose: [91.7, 90.9, 85] },
   { air: [3.2, 58.1, 1], food: [10.3, 89.3, 22], coat: [12.4, 55.7, 39], mix: [54.3, 86, 150], screen: [77.5, 71.6, 148], dose: [84.6, 88.7, 156] }
 ];
+const deck = !Eco.calm, track = $('.track'); // deck: the steps are a slideshow that plays as you scroll. Without motion they stand below each other.
 const NS = 'http://www.w3.org/2000/svg', stage = $('.stage'), shots = [];
 const picture = n => {
   const p = document.createElement('picture'), s = document.createElement('source'), i = new Image(); p.className = 'pic';
-  s.media = n ? upright.media : '(max-aspect-ratio: 52/100)'; s.srcset = `images/light/step-${n}-tall.webp`; if (n) i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.width = 1600; i.height = 900; i.src = `images/light/step-${n}.webp`; p.append(s, i); return p;
+  s.media = n ? upright.media : '(max-aspect-ratio: 52/100)'; const arm = () => { s.srcset = `images/light/step-${n}-tall.webp`; i.src = `images/light/step-${n}.webp`; }; if (n && deck) p.arm = arm; else arm(); if (n) i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.width = 1600; i.height = 900; p.append(s, i); return p;
 };
 
 const open = document.createElement('div'); open.className = 'shot opening'; open.dataset.n = 0; const glow = document.createElement('i'); glow.className = 'glow'; open.append(picture(0), glow, $('.hero'), $('.hero-foot'));
@@ -43,9 +44,26 @@ for (let n = 1; n <= 8; n++) {
   const e = document.createElement('div'), pic = picture(n), lines = document.createElementNS(NS, 'svg'), step = $(`.step[data-at="${n}"]`), calls = $$(`.call[data-on="${n}"]`), tags = $$(`.tag[data-on="${n}"]`);
   e.className = 'shot'; e.dataset.n = n; lines.setAttribute('class', 'lines'); lines.setAttribute('aria-hidden', 'true');
   const names = document.createElement('div'); names.className = 'tags'; names.setAttribute('aria-hidden', 'true'); names.append(...tags);
-  e.append(pic, lines, names, step, ...calls); rows.push(e); shots.push({ n, e, pic, lines, boxes: [step, ...calls].filter(b => b.dataset.mark), tags });
+  if (deck) { const view = document.createElement('div'); view.className = 'view'; view.append(pic, lines, names); e.append(view, step, ...calls); } else e.append(pic, lines, names, step, ...calls); rows.push(e); shots.push({ n, e, pic, lines, boxes: [step, ...calls].filter(b => b.dataset.mark), tags });
 }
 stage.textContent = ''; stage.append(...rows); document.documentElement.classList.add('laid');
+if (deck) {
+  document.documentElement.classList.add('deck');
+  for (let n = 0; n < 9; n++) { const i = document.createElement('i'); i.className = 'stop'; i.style.top = n * 60 + 'vh'; i.style.top = n * 60 + 'svh'; track.append(i); }
+  const room = () => (track.offsetHeight - stage.offsetHeight) / 8;
+  let at = -1;
+  // Pictures are fetched one step ahead
+  const get = n => { const p = rows[n] && rows[n].querySelector('picture'); if (!p || !p.arm) return; p.arm(); p.arm = null; };
+  const show = n => { if (n === at) return; at = n; rows.forEach((e, i) => { e.classList.toggle('on', i === n); e.classList.toggle('past', i < n); }); get(n); setTimeout(get, 300, n + 1); setTimeout(get, 300, n - 1); };
+  let free = false;
+  const look = () => {
+    const y = scrollY - track.offsetTop, out = y >= 8 * room() - 2; show(clamp(Math.round(y / room()), 0, 8));
+    if (out !== free) document.documentElement.style.scrollSnapType = (free = out) ? 'none' : ''; // the last step is done: scroll on freely
+  };
+  addEventListener('scroll', look, { passive: true }); look();
+  // The page itself glides to the nearest step (scroll-snap in styles.css)
+  Eco.deck = { step: () => scrollY <= track.offsetTop + 8 * room() + 2 ? at : -1, go: n => { scrollTo({ top: Math.round(track.offsetTop + n * room()), behavior: 'instant' }); show(n); } };
+}
 if (Eco.still) $('.coins').closest('figure').querySelectorAll('small').forEach(s => { s.textContent = s.textContent.replace('flipping coins', 'faded coins'); });
 $$('img[data-light]').forEach(i => { i.src = i.dataset.light; });
 
@@ -53,12 +71,13 @@ const halves = $('.halves'); halves.classList.add('photo'); halves.querySelector
 function place() {
   const tall = +upright.matches;
   // Read every size first and write afterwards, so the browser lays the page out once
-  const seen = shots.map(s => ({ s, w: s.pic.offsetWidth, h: s.pic.offsetHeight, W: s.e.offsetWidth, boxes: s.boxes.map(b => ({ b, x: b.offsetLeft, y: b.offsetTop - (tall ? 0 : b.offsetHeight / 2), w: b.offsetWidth, h: b.offsetHeight })), tags: s.tags.map(t => ({ t, w: t.offsetWidth, h: t.offsetHeight })) }));
+  const seen = shots.map(s => ({ s, w: s.pic.offsetWidth, h: s.pic.offsetHeight, W: s.e.offsetWidth, ox: deck ? s.pic.parentNode.offsetLeft : 0, oy: deck ? s.pic.parentNode.offsetTop : 0, B: !tall && (b => ({ x: b.offsetLeft, y: b.offsetTop - b.offsetHeight / 2, w: b.offsetWidth, h: b.offsetHeight }))(s.e.querySelector('.step')), boxes: s.boxes.map(b => ({ b, x: b.offsetLeft, y: b.offsetTop - (tall ? 0 : b.offsetHeight / 2), w: b.offsetWidth, h: b.offsetHeight })), tags: s.tags.map(t => ({ t, w: t.offsetWidth, h: t.offsetHeight })) }));
   const chips = $$('.chip').map(e => { const half = halves.querySelectorAll('.half')[e.dataset.half]; const CW = halves.offsetWidth, H = tall ? CW * 800 / 412 : halves.offsetHeight; return { e, w: e.offsetWidth, h: e.offsetHeight, H, y0: tall ? half.offsetTop + half.offsetHeight - H : 0 }; }), CW = halves.offsetWidth; // tall pictures stand on the bottom edge
-  for (const { s, w, h, W, boxes, tags } of seen) {
+  for (const { s, w, h, W, ox, oy, B, boxes, tags } of seen) { // ox, oy: how far the picture sticks out of the screen in the slideshow
     const at = m => { const [x, y] = SPOTS[tall][s.n][m]; return [x / 100 * w, y / 100 * h]; };
     s.lines.textContent = '';
-    for (const { b, x: bx, y: by, w: bw, h: bh } of boxes) {
+    for (const { b, x: sx, y: sy, w: bw, h: bh } of boxes) {
+      const bx = sx - ox, by = sy - oy + (deck && tall ? 6 : 0);
       if (!bw || (tall && b.classList.contains('call'))) continue;
       const [x, y] = at(b.dataset.mark), right = b.classList.contains('call'), mid = by + bh / 2, ax = clamp(x, bx + 24, bx + bw - 24);
       const p = document.createElementNS(NS, 'path'), c = document.createElementNS(NS, 'circle');
@@ -67,9 +86,11 @@ function place() {
       c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 5); s.lines.append(p, c);
     }
     for (const { t, w: tw, h: th } of tags) {
-      const dir = (tall && t.dataset.pside) || t.dataset.side || 'above', [x, y] = at(t.dataset.mark), tx = dir === 'left' ? x - tw - 44 : x, over = Math.max(0, tx + tw + 12 - W);
+      const dir = (tall && t.dataset.pside) || t.dataset.side || 'above', [x, y] = at(t.dataset.mark), tx = dir === 'left' ? x - tw - 44 : x, over = Math.max(0, tx + tw + 12 - (W - ox)) + Math.min(0, tx - (12 - ox));
       t.dataset.dir = dir; t.style.setProperty('--shift', over + 'px');
-      t.style.transform = `translate(${(tx - over).toFixed(1)}px,${(dir === 'above' ? y - th - 40 : dir === 'below' ? y + 40 : y - th / 2).toFixed(1)}px)`;
+      const ty = Math.max(dir === 'above' ? y - th - 40 : dir === 'below' ? y + 40 : y - th / 2, deck ? (innerHeight < 560 ? 66 : 74) - oy : -1e4);
+      t.style.transform = `translate(${(tx - over).toFixed(1)}px,${ty.toFixed(1)}px)`;
+      t.style.visibility = B && tx - over + ox < B.x + B.w + 4 && ty + oy < B.y + B.h && ty + oy + th > B.y ? 'hidden' : ''; // never half behind the text box
     }
   }
   const put = chips.map(({ e, w, h, y0, H }) => {

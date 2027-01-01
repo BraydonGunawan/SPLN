@@ -6,6 +6,7 @@ Open `index.html` in any modern browser. There is nothing to install or build.
 - `styles.css`: colors, type and layout
 - `boot.js`: picks the full 3D version or the light version before anything heavy loads. Add `?view=light` or `?view=full` to the address to choose by hand
 - Loading: the opening loads first, and the lab scene and pictures load shortly before you scroll to them. Each device picks its own level: live 3D, pictures with moving charts, or still pictures for the slowest computers (`?view=still`)
+- Phones: in the light version the diagram is a slideshow of pictures that changes as you swipe. iPhones never get the still level. Turning the device keeps your place. If a device asks for less motion, a `Play animations` button appears
 - `light.js` and `images/light/`: the light version for old computers, with pictures of the 3D scenes. If you change a model, these pictures need to be taken again
 - `scene.js`: the 3D model, made entirely from code
 - `main.js`: scrolling, charts and counters
