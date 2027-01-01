@@ -19,8 +19,8 @@ const SPOTS = [{
 }];
 // The split scene: across and down in percent, then how far the label sits from its line, in pixels
 const HALVES = [
-  { air: [21.1, 47.3, 22], food: [24.5, 91.9, 22], coat: [55.1, 40.6, 44], mix: [76.7, 86.7, 150], screen: [84.4, 64.6, 60], dose: [91.7, 90.9, 85] },
-  { air: [3.2, 58.1, 1], food: [10.3, 89.3, 22], coat: [12.4, 55.7, 39], mix: [54.3, 86, 150], screen: [77.5, 71.6, 148], dose: [84.6, 88.7, 156] }
+  { air: [21.1, 47.3, 22], food: [24.5, 91.9, 22], coat: [55.1, 40.6, 44], mix: [76.7, 84, 150], screen: [84.4, 64.6, 60], dose: [91.7, 90.9, 85] },
+  { air: [3.2, 58.1, 1], food: [10.3, 89.3, 22], coat: [12.4, 55.7, 39], mix: [54.3, 83.4, 150], screen: [77.5, 71.6, 148], dose: [84.6, 88.7, 156] }
 ];
 const deck = !Eco.calm, track = $('.track'); // deck: the steps are a slideshow that plays as you scroll. Without motion they stand below each other.
 const NS = 'http://www.w3.org/2000/svg', stage = $('.stage'), shots = [];
@@ -93,22 +93,17 @@ function place() {
       c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 5); s.lines.append(p, c);
     }
     for (const { t, w: tw, h: th } of tags) {
-      const dir = (tall && t.dataset.pside) || t.dataset.side || 'above', [x, y] = at(t.dataset.mark), tx = dir === 'left' ? x - tw - 44 : x, over = Math.max(0, tx + tw + 12 - (W - ox)) + Math.min(0, tx - (12 - ox));
+      const dir = (tall && t.dataset.pside) || t.dataset.side || 'above', [x, y] = at(t.dataset.mark), tx = dir === 'left' ? x - tw - 44 : x, over = Math.max(innerHeight < 560 && t.dataset.mark === 'grain' ? 34 : 0, tx + tw + 12 - (W - ox)) + Math.min(0, tx - (12 - ox));
       t.dataset.dir = dir; t.style.setProperty('--shift', over + 'px');
       const ty = Math.max(dir === 'above' ? y - th - 40 : dir === 'below' ? y + 40 : y - th / 2, deck ? (innerHeight < 560 ? 66 : 74) - oy : -1e4);
       t.style.transform = `translate(${(tx - over).toFixed(1)}px,${ty.toFixed(1)}px)`;
       t.style.visibility = B && tx - over + ox < B.x + B.w + 4 && ty + oy < B.y + B.h && ty + oy + th > B.y ? 'hidden' : ''; // never half behind the text box
     }
   }
-  const put = chips.map(({ e, w, h, y0, H }) => {
-    const [px, py, lead] = HALVES[tall][e.dataset.at], x = px / 100 * CW, y = y0 + py / 100 * H, gap = +(tall && e.dataset.pgap || e.dataset.gap), above = e.dataset.dir === 'above';
-    return { e, w, h, x, y, above, X: clamp(x - lead, 12, CW - w - 12), Y: above ? y - h - gap : Math.min(y + gap, y0 + H - h - 8) };
-  });
-  for (const a of put) for (const b of put) if (a !== b && a.X < b.X && a.X + a.w + 8 > b.X && Math.abs(a.Y - b.Y) < a.h + 6) { if (b.X - a.w - 8 >= 12 && !tall) a.X = b.X - a.w - 8; else a.Y = b.Y - a.h - 8; } // make room for a neighbour
-  for (const { e, h, x, y, above, X, Y } of put) {
-    const set = (k, v) => e.style.setProperty(k, v.toFixed(1) + 'px');
-    e.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; set('--x', x - X); set('--y', y - Y); set('--len', above ? y - Y - h : Y - y);
-  }
+  Eco.labels(chips.map(({ e, w, h, y0, H }) => {
+    const [px, py, lead] = HALVES[tall][e.dataset.at], d = e.dataset;
+    return { e, w, h, x: px / 100 * CW, y: y0 + py / 100 * H, lead, gap: +(tall && d.pgap || d.gap), above: (d.side || (d.side = d.dir)) === 'above', bottom: y0 + H };
+  }), halves);
 }
 place();
 let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide || !upright.matches) { wide = innerWidth; place(); } });
