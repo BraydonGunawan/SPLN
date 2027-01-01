@@ -26,7 +26,7 @@ const deck = !Eco.calm, track = $('.track'); // deck: the steps are a slideshow 
 const NS = 'http://www.w3.org/2000/svg', stage = $('.stage'), shots = [];
 const picture = n => {
   const p = document.createElement('picture'), s = document.createElement('source'), i = new Image(); p.className = 'pic';
-  s.media = n ? upright.media : '(max-aspect-ratio: 52/100)'; const arm = () => { s.srcset = `images/light/step-${n}-tall.webp`; i.src = `images/light/step-${n}.webp`; }; if (n && deck) p.arm = arm; else arm(); if (n) i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.width = 1600; i.height = 900; p.append(s, i); return p;
+  s.media = upright.media; const arm = () => { s.srcset = `images/light/${n ? `step-${n}` : 'granule'}-tall.webp`; i.src = `images/light/step-${n}.webp`; }; if (n && deck) p.arm = arm; else arm(); if (n) i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.width = 1600; i.height = 900; p.append(s, i); return p;
 };
 
 const open = document.createElement('div'); open.className = 'shot opening'; open.dataset.n = 0; const glow = document.createElement('i'); glow.className = 'glow'; open.append(picture(0), glow, $('.hero'), $('.hero-foot'));
@@ -46,7 +46,7 @@ for (let n = 1; n <= 8; n++) {
   const names = document.createElement('div'); names.className = 'tags'; names.setAttribute('aria-hidden', 'true'); names.append(...tags);
   if (deck) { const view = document.createElement('div'); view.className = 'view'; view.append(pic, lines, names); e.append(view, step, ...calls); } else e.append(pic, lines, names, step, ...calls); rows.push(e); shots.push({ n, e, pic, lines, boxes: [step, ...calls].filter(b => b.dataset.mark), tags });
 }
-stage.textContent = ''; stage.append(...rows); document.documentElement.classList.add('laid');
+stage.textContent = ''; stage.append(...rows); document.documentElement.classList.add('laid'); Eco.sit();
 if (deck) {
   document.documentElement.classList.add('deck');
   for (let n = 0; n < 9; n++) { const i = document.createElement('i'); i.className = 'stop'; i.style.top = n * 60 + 'vh'; i.style.top = n * 60 + 'svh'; track.append(i); }
@@ -63,6 +63,23 @@ if (deck) {
   addEventListener('scroll', look, { passive: true }); look();
   // The page itself glides to the nearest step (scroll-snap in styles.css)
   Eco.deck = { step: () => scrollY <= track.offsetTop + 8 * room() + 2 ? at : -1, go: n => { scrollTo({ top: Math.round(track.offsetTop + n * room()), behavior: 'instant' }); show(n); } };
+  // One click of a mouse wheel, one trackpad swipe or one key is one step, in every browser. Fingers use the page's own snapping.
+  const end = () => track.offsetTop + 8 * room(); let last = 0, recent = 0, way = 0, till = 0;
+  const move = d => { const n = at + d; if (n >= 0 && n <= 8) { till = performance.now() + 520; Eco.deck.go(n); } };
+  addEventListener('wheel', e => {
+    if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || !e.deltaY) return;
+    const now = performance.now(), size = Math.abs(e.deltaMode ? e.deltaY * 40 : e.deltaY), dir = Math.sign(e.deltaY), gap = now - last, fresh = gap > 140 || size > recent * 1.35 + 6 || dir !== way, same = size >= 60 && size === recent;
+    recent = gap > 140 || dir !== way ? size : Math.max(recent * 0.94, size); last = now; way = dir;
+    if (now < till) { e.preventDefault(); return; }
+    if (scrollY > end() + 2) { if (dir < 0 && scrollY - size < end()) { e.preventDefault(); till = now + 520; Eco.deck.go(8); } return; }
+    if (at === 8 && dir > 0) { if (!fresh && !same && now - till < 700) e.preventDefault(); return; }
+    e.preventDefault(); if (fresh || same) move(dir);
+  }, { passive: false });
+  addEventListener('keydown', e => {
+    const d = { PageDown: 1, ArrowDown: 1, PageUp: -1, ArrowUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key];
+    if (!d || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.key === ' ' && e.target.closest('button,a')) || scrollY > end() + 2 || (d > 0 && at === 8)) return;
+    e.preventDefault(); if (performance.now() > till) move(d);
+  });
 }
 if (Eco.still) $('.coins').closest('figure').querySelectorAll('small').forEach(s => { s.textContent = s.textContent.replace('flipping coins', 'faded coins'); });
 $$('img[data-light]').forEach(i => { i.src = i.dataset.light; });
@@ -106,6 +123,6 @@ function place() {
   }), halves);
 }
 place();
-let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide || !upright.matches) { wide = innerWidth; place(); } });
+let wide = innerWidth, was = upright.matches; addEventListener('resize', () => { if (innerWidth !== wide || !upright.matches || !was) { wide = innerWidth; was = upright.matches; place(); } }); // a turning phone can report its width and height one after the other
 if (document.fonts) document.fonts.ready.then(place);
 })();

@@ -66,6 +66,23 @@ Eco.calm = Eco.still || (less && !play); if (Eco.calm) root.className += ' calm'
 Eco.motion = function (on) { var kept = false; try { if (on) localStorage.setItem('ecogen-motion', 'on'); else localStorage.removeItem('ecogen-motion'); kept = true; } catch (e) {} Eco.go(kept ? '' : ask, on && !kept); };
 /* Phones can take the graphics memory away, for example while another app is open. If it does not come back, build the model again once, and after that show the pictures instead of a frozen model */
 Eco.guard = function (c) { c.addEventListener('webglcontextlost', function () { var back = false; c.addEventListener('webglcontextrestored', function () { back = true; }, { once: true }); (function wait() { setTimeout(function () { if (back || left) return; if (document.hidden) return wait(); left = true; var again = false; try { again = sessionStorage.getItem('ecogen-again'); sessionStorage.setItem('ecogen-again', '1'); } catch (e) { again = true; } Eco.go(again ? 'auto' : ''); }, 3000); })(); }); };
+/* Where the granule sits in the opening. On an upright screen it gets the space between the title and the words, whatever the phone.
+   The picture that stands in while the model is built, the live model and the light version all use this, so they line up exactly.
+   Gives pixels for one unit of the model, and the middle of the granule. */
+Eco.seat = function () {
+  var stage = document.querySelector('.stage'), box = document.querySelector('.opening') || stage, W = box.clientWidth, H = box.clientHeight, tall = W / H < 0.85, s = Math.min(H / 5.5, W / 6), y = H * 0.675;
+  if (tall) {
+    var top = function (e) { var v = 0; while (e && e !== box) { v += e.offsetTop; e = e.offsetParent; } return v; }, h = document.querySelector('.hero h1'), a = top(h) + h.offsetHeight + 8, b = top(document.querySelector('.hero-foot p')) - 12;
+    if (b - a < H * 0.2) b = a + H * 0.2;
+    s = Math.min((b - a) / 3.06, W / 3.75); y = (a + b) / 2;
+  }
+  box.style.setProperty('--gs', (s * 3.4).toFixed(2) + 'px'); box.style.setProperty('--gy', y.toFixed(2) + 'px');
+  return { s: s, y: y, tall: tall };
+};
+Eco.sit = function () { // again whenever the title or the words change size, for example when their font arrives
+  Eco.seat(); var o = new ResizeObserver(function () { if (root.className) Eco.seat(); });
+  [document.querySelector('.stage'), document.querySelector('.hero h1'), document.querySelector('.hero-foot p')].forEach(function (e) { o.observe(e); });
+};
 /* Place the labels of the known and prove scene so that none covers a dot, another label or the words.
    Each item: e, the dot at x, y, its size w, h, lead (how far it starts left of the dot), gap, above, and the bottom it must stay over. */
 Eco.labels = function (items, box) {
@@ -138,6 +155,7 @@ function lab() {
   new IntersectionObserver(function (es, io) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); load('proof.js'); } }, { rootMargin: '300% 0px' }).observe(box);
 }
 document.addEventListener('DOMContentLoaded', function () {
+  if (!Eco.lite) Eco.sit();
   var b = document.querySelectorAll('.swap');
   for (var i = 0; i < b.length; i++) { b[i].hidden = false; b[i].textContent = Eco.lite ? 'Switch to the full 3D version' : 'Slow computer? Use the light version'; b[i].onclick = function () { Eco.go(Eco.lite ? 'full' : 'light'); }; }
   var m = document.querySelectorAll('.play');

@@ -228,7 +228,7 @@ footer { background: var(--night); color: #fff; padding: clamp(90px, 15vh, 160px
   .live .steps, .live .note { display: none; }
   .tag { font-size: 0.9375rem; }
   .live .hero { padding-top: clamp(78px, 12.4svh, 126px); }
-  .live .hero-foot { right: 0; text-align: center; padding-top: 90px; background: linear-gradient(180deg, transparent, var(--night) 45%); }
+  .live .hero-foot { right: 0; text-align: center; padding-top: 52px; background: linear-gradient(180deg, transparent, var(--night) 52px); }
   .live .hero-foot p { max-width: 21em; margin-inline: auto; margin-bottom: 18px; font-size: 1.0625rem; }
   .loss, .pair, .promise, .halves, .limits { grid-template-columns: 1fr; }
   .halves { height: auto; } .halves:not(.live3d) .chips { left: 0; } .halves:not(.live3d) .half { background-size: auto 68%; background-repeat: no-repeat; } .half { height: 100vh; height: 100svh; min-height: 680px; } .limits { row-gap: 24px; } .known p { max-width: 27em; }
@@ -324,7 +324,7 @@ footer .play { display: block; margin: 12px 0 0; } footer .play[hidden] { displa
   .lite .shot { margin: 0; } .lite .shot:not(.opening) { aspect-ratio: auto; border-radius: 0; overflow: visible; padding-bottom: 32px; }
   .lite .shot:not(.opening) .pic { height: auto; aspect-ratio: 4/5; }
   .lite .hero { padding-top: clamp(78px, 12.4svh, 126px); }
-  .lite .hero-foot { text-align: center; padding-top: 90px; background: linear-gradient(180deg, transparent, var(--night) 45%); } .lite .hero-foot p { max-width: 21em; margin: 0 auto 18px; font-size: 1.0625rem; }
+  .lite .hero-foot { text-align: center; padding-top: 52px; background: linear-gradient(180deg, transparent, var(--night) 52px); } .lite .hero-foot p { max-width: 21em; margin: 0 auto 18px; font-size: 1.0625rem; }
   .lite .step, .lite .call { position: relative; left: auto; right: auto; top: auto; transform: none; width: auto; max-width: 38rem; margin: 12px max(var(--pad), 50% - 19rem) 0; }
   .lite .step { margin-top: -22%; } .lite .call p { display: block; } .lite .tag.tall { display: block; } .lite .tag[data-mark="sun"] { display: none; }
   .lite .halves { aspect-ratio: auto; background: none; } .lite .half { aspect-ratio: 412/800; min-height: 0; padding-top: 104px; } .lite .half h2 { font-size: 2rem; } .lite .half p { font-size: 1rem; }
@@ -341,9 +341,9 @@ footer .play { display: block; margin: 12px 0 0; } footer .play[hidden] { displa
 /* Pictures that change with the screen size take no space of their own */
 .dry picture, .home picture { display: contents; }
 /* A photo of the opening stands in until the live model is ready on top of it */
-.live .stage::before { content: ""; position: absolute; inset: 0; background: url(images/light/step-0.webp) 50% 100% / cover; transition: visibility 0s 700ms; }
-@media (max-aspect-ratio: 52/100) { .live .stage::before { background-image: url(images/light/step-0-tall.webp); } }
-.live.drawn .stage::before { visibility: hidden; }
+.live .stage::before { content: ""; position: absolute; left: 50%; top: var(--gy, -999px); width: var(--gs, 0); height: var(--gs, 0); transform: translate(-50%, -50%); background: url(images/light/granule.webp) 50% 50% / 100% 100% no-repeat; transition: opacity 260ms 240ms; }
+.live.drawn .stage::before { opacity: 0; } .live.settled .stage::before { display: none; }
+@media (max-aspect-ratio: 85/100) { .live .stage::before { background-image: url(images/light/granule-tall.webp); } }
 /* Light version: the spotlight that follows a cursor or finger */
 .glow { position: absolute; left: -50%; top: -50%; width: 200%; height: 200%; pointer-events: none; opacity: 0; transition: opacity 500ms var(--ease-out); background: radial-gradient(circle closest-side, transparent 22%, rgba(8, 20, 14, 0.26) 40%, rgba(8, 20, 14, 0.58) 72%, rgba(8, 20, 14, 0.66)); will-change: transform; }
 .lite .opening { touch-action: pan-y; }
@@ -406,3 +406,12 @@ footer .play { display: block; margin: 12px 0 0; } footer .play[hidden] { displa
 }
 @media (max-height: 300px) and (min-aspect-ratio: 1/1) { .live .hero-foot p, .lite .hero-foot p { display: none; } .live .hero-foot, .lite .hero-foot { padding-bottom: 18px; } }
 @media (max-height: 560px) and (min-aspect-ratio: 1/1) { .live .step { margin-top: 20px; } .live .step p { line-height: 1.34; } .live .step.box { padding-block: 13px; } }
+
+/* Opening on an upright screen: the granule sits between the title and the words, and the light fades out under the phone's status bar */
+@media (max-width: 800px) and (max-aspect-ratio: 1/1), (max-aspect-ratio: 85/100) {
+  .live .hero, .lite .opening .hero { background: linear-gradient(180deg, var(--night), transparent 96px); }
+  .lite .shot.opening { background: radial-gradient(90% 46% at 88% 8%, rgba(190, 178, 124, 0.42), transparent), var(--night); }
+  .lite .opening .pic img { position: absolute; left: 50%; top: var(--gy, 50%); width: var(--gs, 80vw); height: var(--gs, 80vw); max-width: none; transform: translate(-50%, -50%); object-fit: fill; }
+}
+/* Light version on a very wide screen, such as a phone on its side: show the whole picture, so the granule stays under the title */
+@media (min-aspect-ratio: 17/9) { .lite .opening .pic img { left: 50%; width: auto; height: 100%; max-width: none; position: absolute; transform: translateX(-50%); -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); } }

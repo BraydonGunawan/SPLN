@@ -44,12 +44,12 @@ if (model) {
 
   const measure = () => {
     W = stage.clientWidth; H = stage.clientHeight; tall = W / H < 0.85;
-    model.resize(W, H, ratio); lastP = -1;
+    model.resize(W, H, ratio, window.Eco && Eco.seat()); lastP = -1;
     steps.forEach(s => { s.x = s.el.offsetLeft; s.w = s.el.offsetWidth; s.h = s.el.offsetHeight; s.y = s.el.offsetTop - (tall ? 0 : s.h / 2); });
     tags.forEach(t => { t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; t.dir = (tall && t.el.dataset.pside) || t.el.dataset.side || 'above'; t.el.dataset.dir = t.dir; });
   };
   measure();
-  requestAnimationFrame(() => requestAnimationFrame(() => { root.classList.add('drawn'); setTimeout(model.warm, 500); }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (goal() > 0.02) root.classList.add('settled'); root.classList.add('drawn'); setTimeout(() => root.classList.add('settled'), 900); setTimeout(model.warm, 500); }));
   new ResizeObserver(() => { if (!seen) return; measure(); if (prev) model.frame(prev); }).observe(stage); // redraw at once, so a resize never flashes empty
   if (document.fonts) document.fonts.ready.then(measure);
 
@@ -246,7 +246,7 @@ if (window.Eco) Eco.back(goTo);
 /* ---------- Turning a phone or tablet: stay on the same step, or the same spot of the page ---------- */
 {
   const keep = hold || (window.Eco && Eco.deck), parts = $$('.lite:not(.deck) .shot, main > section:not(#model), footer');
-  let wide = innerWidth, high = innerHeight, spot = null, turning = 0;
+  let wide = innerWidth, high = stage.offsetHeight, spot = null, turning = 0;
   const note = () => {
     if (innerWidth !== wide || performance.now() < turning) return;
     const step = keep ? keep.step() : -1; if (step >= 0) { spot = { step }; return; }
@@ -259,8 +259,8 @@ if (window.Eco) Eco.back(goTo);
   };
   addEventListener('scroll', note, { passive: true }); note();
   addEventListener('resize', () => {
-    const turned = innerWidth !== wide || Math.abs(innerHeight - high) > 120; wide = innerWidth; high = innerHeight; if (!turned) return; // a phone's address bar sliding away is not a turn
-    turning = performance.now() + 500; back(); setTimeout(back, 120); setTimeout(back, 400); // phones report their new size in stages
+    const size = stage.offsetHeight, turned = innerWidth !== wide || size !== high; wide = innerWidth; high = size; if (!turned) return; // a phone's address bar sliding away is not a turn: it leaves the stage as it is
+    turning = performance.now() + 700; back(); setTimeout(back, 120); setTimeout(back, 400); // phones report their new size in stages
   });
 }
 const glide = y => { if (leave) leave(y); scrollTo({ top: y, behavior: calm ? 'auto' : 'smooth' }); };
@@ -435,7 +435,7 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     make('path', { d: `${line}L${X(8)} ${Y(0)}L${X(0)} ${Y(0)}Z`, fill: '#1f6b3a', opacity: 0.1 }, g);
     make('path', { d: line, fill: 'none', stroke: '#1f6b3a', 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
     data.forEach((d, i) => { if (W > 620 || i % 4 === 0) make('text', { x: X(i), y: H - 6, 'text-anchor': i ? (i === 8 ? 'end' : 'middle') : 'start' }, svg).textContent = d.y; });
-    const start = make('text', { class: 'big', x: X(0) + (W > 620 ? 64 : 12), y: W > 620 ? Y(67) - 26 : Y(67) + 46 }, svg); start.textContent = '$67B';
+    const start = make('text', { class: 'big', x: X(0) + (W > 620 ? 64 : 42), y: W > 620 ? Y(67) - 26 : Y(67) + 44 }, svg); start.textContent = '$67B';
     const end = make('text', { class: 'big', x: X(8), y: Y(114) - 20, 'text-anchor': 'end' }, svg);
     const dot = make('circle', { r: 7, fill: '#1f6b3a', stroke: '#f3f7f6', 'stroke-width': 3 }, svg);
     const hair = make('line', { y1: T - 20, y2: H - B, stroke: '#10231a', 'stroke-width': 1, opacity: 0 }, svg), pick = make('circle', { r: 6, fill: '#f4c63d', stroke: '#10231a', 'stroke-width': 2, opacity: 0 }, svg);
