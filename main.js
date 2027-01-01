@@ -57,12 +57,9 @@ if (model) {
   let touched = false;
   let busyTill = 0;
   const aim = e => { touched = true; busyTill = e.timeStamp + 400; view.mx = clamp((e.clientX / innerWidth) * 2 - 1, -1, 1); view.my = clamp(1 - (e.clientY / innerHeight) * 2, -0.6, 1); };
-  addEventListener('pointermove', aim, { passive: true });
-  addEventListener('pointerdown', aim, { passive: true });
   // A finger lifts off: after a moment the light slowly starts to swing again by itself
-  let freed = 0, own = 1; const let_go = e => { if (e.pointerType !== 'mouse') freed = performance.now() + 2200; };
-  addEventListener('pointerup', let_go, { passive: true }); addEventListener('pointercancel', let_go, { passive: true });
-  addEventListener('pointerdown', () => { freed = 0; }, { passive: true });
+  let freed = 0, own = 1;
+  Eco.follow(window, e => { if (e.finger) freed = 0; aim(e); }, finger => { if (finger) freed = performance.now() + 2200; });
   // Left and right on a TV remote or keyboard turn the light too
   addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d || e.defaultPrevented || scrollY > room() * 0.5) return; touched = true; freed = performance.now() + 2200; view.mx = clamp(view.mx + d * 0.3, -1, 1); view.my = Math.max(view.my, 0.3); });
 
@@ -202,6 +199,8 @@ if (model) {
     const dy = ty - e.touches[0].clientY;
     if (scrollY >= end() - 2 && dy > 0 && !busy) { swiped = true; return; }
     if (e.touches.length > 1) { swiped = true; return; }
+    // A tap often wobbles by a few pixels. Safari drops the tap if that wobble is blocked, so only a real swipe is
+    if (Math.hypot(dy, tx - e.touches[0].clientX) < 10) return;
     if (e.cancelable) e.preventDefault();
     if (swiped || Math.abs(dy) < 28 || Math.abs(dy) < Math.abs(tx - e.touches[0].clientX)) return;
     swiped = true; if (!busy) move(Math.sign(dy)); else if (performance.now() - began > 750) queued = Math.sign(dy);
@@ -366,8 +365,7 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     new IntersectionObserver(es => { on = es[es.length - 1].isIntersecting; }).observe(box);
     let prev = 0;
     gsap.ticker.add(time => { if (!on || document.hidden) { prev = 0; return; } drift(prev ? Math.min(0.04, time - prev) : 0); prev = time; paint(time, st.go, st.back); });
-    addEventListener('pointermove', e => { if (on && e.pointerType !== 'touch') slash(e.clientX, e.clientY, e.timeStamp); }, { passive: true });
-    addEventListener('touchmove', e => { if (on) slash(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp); }, { passive: true });
+    Eco.follow(window, e => { if (e.first) last = null; if (on) slash(e.clientX, e.clientY, e.timeStamp); });
   }
 }
 
@@ -448,7 +446,7 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     clip.setAttribute('width', x + 2); dot.setAttribute('cx', x); dot.setAttribute('cy', Y(v));
     end.textContent = `$${Math.round(v)}B`; end.setAttribute('opacity', clamp((k - 0.45) * 4) * fadeTo); g.setAttribute('opacity', fadeTo); dot.setAttribute('opacity', fadeTo); end.setAttribute('x', Math.max(x, 0)); end.setAttribute('y', Y(v) - 20);
   }
-  let cur = 8;
+  let cur = 8, full = null; // full: finish drawing the chart at once
   const show = i => {
     cur = clamp(i, 0, 8); const d = data[cur], { X, Y, hair, pick, W } = parts, x = X(cur);
     hair.setAttribute('x1', x); hair.setAttribute('x2', x); hair.setAttribute('opacity', 0.5); pick.setAttribute('cx', x); pick.setAttribute('cy', Y(d.v)); pick.setAttribute('opacity', 1);
@@ -456,8 +454,9 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     tip.style.transform = `translate(${clamp(x - tip.offsetWidth / 2, 0, W - tip.offsetWidth)}px,${Y(d.v) + 20}px)`;
   };
   const hide = () => { parts.hair.setAttribute('opacity', 0); parts.pick.setAttribute('opacity', 0); tip.style.opacity = 0; };
-  box.addEventListener('pointermove', e => { if (k > 0.98) { const r = box.getBoundingClientRect(); show(Math.round((e.clientX - r.left - 6) / (r.width - 16) * 8)); } });
-  box.addEventListener('pointerleave', hide); box.addEventListener('blur', hide);
+  let gone = 0;
+  Eco.follow(box, e => { clearTimeout(gone); if (e.finger && k <= 0.98 && full) full(); if (k > 0.98) { const r = box.getBoundingClientRect(); show(Math.round((e.clientX - r.left - 6) / (r.width - 16) * 8)); } }, finger => { clearTimeout(gone); if (finger) gone = setTimeout(hide, 2400); else hide(); }); // after a touch the number stays a moment, so the finger isn't in the way
+  box.addEventListener('blur', hide);
   box.addEventListener('focus', () => { if (box.matches(':focus-visible')) show(cur); });
   box.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); show(cur + (e.key === 'ArrowRight' ? 1 : -1)); } });
   new ResizeObserver(build).observe(box); build();
@@ -472,9 +471,10 @@ let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     let seen = false; new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; }, { threshold: 0.3 }).observe(box);
     // A moving pointer or keyboard focus holds the finished chart; a pointer that just rests there does not
     let px = -1, py = -1;
-    box.addEventListener('pointermove', e => { if (e.clientX === px && e.clientY === py) return; px = e.clientX; py = e.clientY; stay(); idle = setTimeout(leave, 2500); });
+    full = () => { tl.time(2.92); k = 1; fadeTo = 1; grow(); };
+    Eco.follow(box, e => { if (e.clientX === px && e.clientY === py) return; px = e.clientX; py = e.clientY; stay(); idle = setTimeout(leave, 2500); }, finger => { if (!finger) leave(); });
     box.addEventListener('focus', () => { if (box.matches(':focus-visible')) stay(); });
-    box.addEventListener('pointerleave', leave); box.addEventListener('blur', leave);
+    box.addEventListener('blur', leave);
     loop(box, tl, 0.3);
   }
 }

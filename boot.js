@@ -3,12 +3,12 @@
    Written in plain old JavaScript so that old browsers can read it. */
 (function () {
 'use strict';
-var FRESH = 1798783200000; // automatic choices made on an iPhone before this came from a check that was too strict, so they are forgotten
+var FRESH = 1798784400000; // automatic choices made on an iPhone before this came from a check that was too strict, so they are forgotten
 var KEY = 'ecogen-version', DAY = 864e5, root = document.documentElement, q = location.search;
 // iPhones and iPads (an iPad says it is a Mac, but a Mac has no touch screen). All of them can run moving pictures, so they never get the still version
 var apple = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 var save = function (v) { try { localStorage.setItem(KEY, v + ':' + Date.now()); return true; } catch (e) { return false; } };
-var saved = function () { try { var s = (localStorage.getItem(KEY) || '').split(':'); if (apple && (s[0] === 'still' || (s[0] === 'auto' && s[1] < FRESH))) return ''; return (s[0] === 'auto' || s[0] === 'still') && Date.now() - s[1] > (apple ? 1 : 7) * DAY ? '' : s[0]; } catch (e) { return ''; } }; // an automatic choice is tried again after a week, or a day on an iPhone
+var saved = function () { try { var s = (localStorage.getItem(KEY) || '').split(':'); if (apple && (s[0] === 'still' || (s[0] === 'auto' && s[1] < FRESH))) return ''; return (s[0] === 'auto' || s[0] === 'still') && Date.now() - s[1] > (apple ? 1 / 24 : 7) * DAY ? '' : s[0]; } catch (e) { return ''; } }; // an automatic choice is tried again after a week, or an hour on an iPhone
 
 /* Too slow for anything that keeps moving? Then the light version also holds its charts still */
 function tired() {
@@ -23,6 +23,7 @@ function tired() {
 /* Why this computer should get the light version, or '' if it looks strong enough */
 function weak() {
   var n = navigator, c, gl, name = '', info;
+  if (apple) { try { return document.createElement('canvas').getContext('webgl2') ? '' : 'no graphics card'; } catch (e) { return 'no graphics card'; } } // every iPhone that can open this page has a strong enough chip
   if (n.deviceMemory && n.deviceMemory <= 2) return 'small memory';
   if (n.connection && n.connection.saveData) return 'data saver';
   try { c = document.createElement('canvas'); gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true }); } catch (e) { gl = null; }
@@ -63,8 +64,20 @@ try { play = localStorage.getItem('ecogen-motion') === 'on'; } catch (e) {}
 if (/[?&]motion=on/.test(q)) play = true;
 Eco.calm = Eco.still || (less && !play); if (Eco.calm) root.className += ' calm';
 Eco.motion = function (on) { var kept = false; try { if (on) localStorage.setItem('ecogen-motion', 'on'); else localStorage.removeItem('ecogen-motion'); kept = true; } catch (e) {} Eco.go(kept ? '' : ask, on && !kept); };
-/* Phones can take the graphics memory away. If it does not come back, show the pictures instead of a frozen model */
-Eco.guard = function (c) { c.addEventListener('webglcontextlost', function () { var back = false; c.addEventListener('webglcontextrestored', function () { back = true; }, { once: true }); (function wait() { setTimeout(function () { if (back || left) return; if (document.hidden) return wait(); left = true; Eco.go('auto'); }, 3000); })(); }); };
+/* Phones can take the graphics memory away, for example while another app is open. If it does not come back, build the model again once, and after that show the pictures instead of a frozen model */
+Eco.guard = function (c) { c.addEventListener('webglcontextlost', function () { var back = false; c.addEventListener('webglcontextrestored', function () { back = true; }, { once: true }); (function wait() { setTimeout(function () { if (back || left) return; if (document.hidden) return wait(); left = true; var again = false; try { again = sessionStorage.getItem('ecogen-again'); sessionStorage.setItem('ecogen-again', '1'); } catch (e) { again = true; } Eco.go(again ? 'auto' : ''); }, 3000); })(); }); };
+/* Follow a cursor or a finger over an element. Safari on iPhone ends its "pointer" messages as soon as it thinks a touch is a scroll,
+   while "touch" messages keep coming. So a finger is followed by touch, and everything else by pointer.
+   move(e): x and y on the screen, time, and whether it is a finger or has just arrived. leave(finger): gone or lifted. */
+Eco.follow = function (el, move, leave) {
+  var calm = { passive: true }, finger = function (first) { return function (e) { var t = e.touches[0]; if (t) move({ clientX: t.clientX, clientY: t.clientY, timeStamp: e.timeStamp, finger: true, first: first }); }; };
+  var mouse = function (first) { return function (e) { if (e.pointerType !== 'touch') move({ clientX: e.clientX, clientY: e.clientY, timeStamp: e.timeStamp, finger: false, first: first }); }; };
+  el.addEventListener('touchstart', finger(true), calm); el.addEventListener('touchmove', finger(false), calm);
+  el.addEventListener('pointerdown', mouse(true), calm); el.addEventListener('pointermove', mouse(false), calm);
+  if (!leave) return;
+  ['touchend', 'touchcancel'].forEach(function (n) { el.addEventListener(n, function (e) { if (!e.touches.length) leave(true); }, calm); });
+  el.addEventListener('pointerleave', function (e) { if (e.pointerType !== 'touch') leave(false); }, calm);
+};
 var left = false;
 Eco.slow = function () { if (left || ask === 'full' || Eco.still || (apple && Eco.lite)) return; left = true; Eco.go(Eco.lite ? 'still' : 'auto'); };
 
@@ -80,7 +93,7 @@ function watch() {
       if (skip > 0) skip--;
       else if (gap) {
         late = gap > 180 ? late + 1 : 0; gaps.push(gap > 55 ? 1 : 0); if (gaps.length > 60) gaps.shift();
-        if (late >= most || (gaps.length === 60 && gaps.reduce(function (a, b) { return a + b; }, 0) >= 45)) { Eco.slow(); return; }
+        if (late >= most || (!apple && gaps.length === 60 && gaps.reduce(function (a, b) { return a + b; }, 0) >= 45)) { Eco.slow(); return; }
       }
     }
     requestAnimationFrame(f);
