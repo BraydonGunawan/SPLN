@@ -17,3 +17,5 @@ Open `index.html` in any modern browser. There is nothing to install or build.
 
 To put it online with GitHub Pages: Settings > Pages > Deploy from a branch > main.
 The page asks search engines not to list it. To change that, delete the `robots` line in `index.html`.
+
+The opening shows `images/light/granule.webp` (or `granule-tall.webp` on upright screens) until the live model is ready. `Eco.seat` in `boot.js` puts the picture and the model in exactly the same place. If the granule changes, take both pictures again.

@@ -36,22 +36,25 @@ const CUT_PH = Math.PI * 0.62, CUT_TH = Math.PI * 0.56;
 function shellGeometry(rOut, rIn, amp, s, nTh, nPh) {
   const pos = [], idx = [];
   const R = (d, r) => r * lump(d, amp, s);
-  const grid = (A, B, fn) => {
-    const base = pos.length / 3;
+  // face: gives a point that this surface should look toward. Surfaces that look the wrong way would throw speckled shadows on themselves.
+  const grid = (A, B, fn, face) => {
+    const base = pos.length / 3, m = fn(0.5, 0.5), n = fn(0.5, 0.6).sub(m).cross(fn(0.6, 0.5).sub(m)), turn = n.dot(face(m).sub(m)) < 0;
     for (let a = 0; a <= A; a++) for (let b = 0; b <= B; b++) { const q = fn(a / A, b / B); pos.push(q.x, q.y, q.z); }
     for (let a = 0; a < A; a++) for (let b = 0; b < B; b++) {
       const i = base + a * (B + 1) + b;
-      idx.push(i, i + 1, i + B + 1, i + 1, i + B + 2, i + B + 1);
+      if (turn) idx.push(i, i + B + 1, i + 1, i + 1, i + B + 1, i + B + 2); else idx.push(i, i + 1, i + B + 1, i + 1, i + B + 2, i + B + 1);
     }
   };
   const at = (th, ph, r) => { const d = dirAt(th, ph); return d.multiplyScalar(R(d, r)); };
+  const gap = () => at(CUT_TH * 0.5, CUT_PH * 0.5, (rIn + rOut) / 2);
   for (const r of [rOut, rIn]) {
-    grid(Math.round(nTh * 0.56), nPh, (a, b) => at(a * CUT_TH, mix(CUT_PH, Math.PI * 2, b), r));
-    grid(Math.round(nTh * 0.44), nPh, (a, b) => at(mix(CUT_TH, Math.PI, a), b * Math.PI * 2, r));
+    const way = m => m.clone().multiplyScalar(r === rOut ? 2 : 0);
+    grid(Math.round(nTh * 0.56), nPh, (a, b) => at(a * CUT_TH, mix(CUT_PH, Math.PI * 2, b), r), way);
+    grid(Math.round(nTh * 0.44), nPh, (a, b) => at(mix(CUT_TH, Math.PI, a), b * Math.PI * 2, r), way);
   }
-  grid(30, 4, (a, b) => at(a * CUT_TH, 0, mix(rIn, rOut, b)));
-  grid(30, 4, (a, b) => at(a * CUT_TH, CUT_PH, mix(rIn, rOut, b)));
-  grid(30, 4, (a, b) => at(CUT_TH, a * CUT_PH, mix(rIn, rOut, b)));
+  grid(30, 4, (a, b) => at(a * CUT_TH, 0, mix(rIn, rOut, b)), gap);
+  grid(30, 4, (a, b) => at(a * CUT_TH, CUT_PH, mix(rIn, rOut, b)), gap);
+  grid(30, 4, (a, b) => at(CUT_TH, a * CUT_PH, mix(rIn, rOut, b)), gap);
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
@@ -497,8 +500,8 @@ function* assemble(canvas, opts) {
 
   const res = small ? 1024 : 2048;
   const spot = new T.SpotLight('#fff0cf', 0, 0, 0.36, 0.55, 0);
-  spot.castShadow = true; spot.shadow.mapSize.set(res, res); spot.shadow.bias = -0.0006; spot.shadow.normalBias = 0.02; spot.shadow.radius = 4;
-  spot.shadow.camera.near = 1; spot.shadow.camera.far = 24;
+  spot.castShadow = true; spot.shadow.mapSize.set(res, res); spot.shadow.bias = -0.0012; spot.shadow.normalBias = 0.05; spot.shadow.radius = 2.5; // enough that no surface throws a speckled shadow on itself
+  spot.shadow.camera.near = 3; spot.shadow.camera.far = 16;
   const day = new T.DirectionalLight('#fff3d9', 0);
   day.castShadow = true; day.shadow.mapSize.set(res, res); day.shadow.bias = -0.0006; day.shadow.radius = 4;
   const hemi = new T.HemisphereLight('#dfeefa', '#5d7f4d', 0);
@@ -620,12 +623,13 @@ function* assemble(canvas, opts) {
     }
   }
 
-  let W = 1, H = 1;
-  function resize(w, h, dpr) {
-    W = w; H = h;
+  let W = 1, H = 1, seat = null;
+  function resize(w, h, dpr, at) { // at: where the granule sits in the opening of an upright screen
+    W = w; H = h; seat = at || seat;
     renderer.setPixelRatio(Math.min(dpr || 1, small ? 1.75 : 2, Math.sqrt(6.5e6 / (w * h)))); renderer.setSize(w, h, false);
     const p = w / h < 0.85;
     if (p !== portrait) { layout(p); setViews(); }
+    if (portrait && seat && seat.tall) { const v = views[0]; v.w = 0.1; v.h = h / seat.s; v.sy = seat.y / h - 0.5; }
   }
   const T32 = 2 * Math.tan(16 * Math.PI / 180);
   const place = (v, out) => {
