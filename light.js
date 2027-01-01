@@ -1,4 +1,4 @@
-/* The light version: every step of the 3D model as a picture with its words and labels. Nothing here runs after the page is laid out.
+/* The light version: every step of the 3D model as a picture with its words and labels. The charts still move where the computer can manage it (main.js, visuals.js).
    The pictures in images/light/ are photographs of the same 3D scenes that the full version draws live. */
 (function () {
 'use strict';
@@ -25,10 +25,19 @@ const HALVES = [
 const NS = 'http://www.w3.org/2000/svg', stage = $('.stage'), shots = [];
 const picture = n => {
   const p = document.createElement('picture'), s = document.createElement('source'), i = new Image(); p.className = 'pic';
-  s.media = n ? upright.media : '(max-aspect-ratio: 60/100)'; s.srcset = `images/light/step-${n}-tall.webp`; if (n) i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.width = 1600; i.height = 900; i.src = `images/light/step-${n}.webp`; p.append(s, i); return p;
+  s.media = n ? upright.media : '(max-aspect-ratio: 52/100)'; s.srcset = `images/light/step-${n}-tall.webp`; if (n) i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.width = 1600; i.height = 900; i.src = `images/light/step-${n}.webp`; p.append(s, i); return p;
 };
 
-const open = document.createElement('div'); open.className = 'shot opening'; open.dataset.n = 0; open.append(picture(0), $('.hero'), $('.hero-foot'));
+const open = document.createElement('div'); open.className = 'shot opening'; open.dataset.n = 0; const glow = document.createElement('i'); glow.className = 'glow'; open.append(picture(0), glow, $('.hero'), $('.hero-foot'));
+// The spotlight: a soft shade with a hole in it, moved by cursor, finger, or the left and right keys of a remote
+{
+  let x = 0.5, y = 0.6, asked = 0;
+  const show = () => { asked = 0; glow.style.transform = `translate(${((x - 0.5) * 50).toFixed(2)}%,${((y - 0.5) * 50).toFixed(2)}%)`; glow.style.opacity = 1; };
+  const aim = (a, b) => { x = clamp(a, 0, 1); y = clamp(b, 0, 1); if (!asked) asked = requestAnimationFrame(show); };
+  const at = e => { const r = open.getBoundingClientRect(); aim((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
+  open.addEventListener('pointermove', at, { passive: true }); open.addEventListener('pointerdown', at, { passive: true });
+  addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && scrollY < innerHeight * 0.5) aim(x + d * 0.12, y); });
+}
 const rows = [open];
 for (let n = 1; n <= 8; n++) {
   const e = document.createElement('div'), pic = picture(n), lines = document.createElementNS(NS, 'svg'), step = $(`.step[data-at="${n}"]`), calls = $$(`.call[data-on="${n}"]`), tags = $$(`.tag[data-on="${n}"]`);
@@ -37,7 +46,7 @@ for (let n = 1; n <= 8; n++) {
   e.append(pic, lines, names, step, ...calls); rows.push(e); shots.push({ n, e, pic, lines, boxes: [step, ...calls].filter(b => b.dataset.mark), tags });
 }
 stage.textContent = ''; stage.append(...rows); document.documentElement.classList.add('laid');
-$('.coins').closest('figure').querySelectorAll('small').forEach(s => { s.textContent = s.textContent.replace('flipping coins', 'faded coins'); });
+if (Eco.still) $('.coins').closest('figure').querySelectorAll('small').forEach(s => { s.textContent = s.textContent.replace('flipping coins', 'faded coins'); });
 $$('img[data-light]').forEach(i => { i.src = i.dataset.light; });
 
 const halves = $('.halves'); halves.classList.add('photo'); halves.querySelector('canvas').remove();
